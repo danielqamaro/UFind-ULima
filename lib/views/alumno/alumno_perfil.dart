@@ -27,8 +27,16 @@ class AlumnoPerfil extends StatelessWidget {
       ),
     );
     if (salir != true || !context.mounted) return;
-    dependencias.sesion.salir();
-    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    try {
+      await dependencias.sesion.salir();
+      if (!context.mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo cerrar la sesión. Intenta nuevamente.')),
+      );
+    }
   }
 
   Future<void> _editar(BuildContext context) async {
@@ -131,7 +139,7 @@ class AlumnoPerfil extends StatelessWidget {
                     leading: const Icon(Icons.verified_user_outlined),
                     title: const Text('Datos del perfil'),
                     subtitle: const Text(
-                      'Tus datos se guardan en este dispositivo.',
+                      'Los datos adicionales del perfil aún no se sincronizan con la nube.',
                     ),
                   ),
                 ),
