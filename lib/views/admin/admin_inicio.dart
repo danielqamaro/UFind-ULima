@@ -3,7 +3,6 @@ import 'package:ufind/views/admin/formulario_publicacion.dart';
 import 'package:ufind/views/admin/gestion_publicaciones.dart';
 import 'package:ufind/views/admin/gestion_solicitudes.dart';
 
-
 import 'package:ufind/app/app_dependencies.dart';
 
 import 'package:ufind/views/temporal/proximamente_screen.dart';
@@ -82,13 +81,21 @@ class AdminInicio extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
-            onPressed: () {
-              dependencias.sesion.salir();
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/login',
-                (route) => false,
-              );
+            onPressed: () async {
+              try {
+                await dependencias.sesion.salir();
+                if (!context.mounted) return;
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/login',
+                  (route) => false,
+                );
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('No se pudo cerrar la sesión. Intenta nuevamente.')),
+                );
+              }
             },
             icon: const Icon(Icons.logout),
           ),
