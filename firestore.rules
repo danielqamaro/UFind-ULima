@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function institucional() {
+      return request.auth != null && request.auth.token.email is string
+        && request.auth.token.email.matches('^[^@]+@aloe[.]ulima[.]edu[.]pe$');
+    }
+    function verificado() {
+      return institucional() && request.auth.token.email_verified == true;
+    }
+    function perfilPath(uid) {
+      return /databases/$(database)/documents/usuarios/$(uid);
+    }
+    function rol(valor) {
+      return verificado() && exists(perfilPath(request.auth.uid))
+        && get(perfilPath(request.auth.uid)).data.rol == valor;
+    }
+    function admin() { return rol('administrador'); }
+    function estudiante() { return rol('estudiante'); }
+    function miembro() { return estudiante() || admin(); }
+    function propio(uid) { return verificado() && request.auth.uid == uid; }
+    function texto(v, maximo) { return v is string && v.size() <= maximo; }
+    function foto(v) {
+      return texto(v, 2048) && (v == '' || v.matches('^https://.+$') || v.matches('^gs://.+$'));
+    }
+    function perfilValido(d) {
+      let campos = ['nombre','correo','carrera','telefono','foto','rol','fechaRegistro'];
+      return d.keys().hasAll(campos) && d.keys().hasOnly(campos)
+        && texto(d.nombre, 150) && d.nombre.size() >= 3
+        && texto(d.correo, 254) && texto(d.carrera, 150)
+        && texto(d.telefono, 40) && foto(d.foto)
+        && d.rol in ['estudiante','administrador'] && d.fechaRegistro is timestamp;
+    }
+    match /usuarios/{uid} {
+      allow get: if propio(uid);
+      allow list: if false;
+      allow create: if propio(uid) && perfilValido(request.resource.data)
+        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.rol == 'estudiante'
+        && request.resource.data.fechaRegistro == request.time;
+      allow update: if propio(uid) && perfilValido(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['nombre','carrera','telefono','foto']);
+      allow delete: if false;
+    }
+    function publicacionValida(d) {
+      let campos = ['nombre','categoria','descripcion','fecha','ubicacion','estado','tipo',
+        'usuario','contacto','edificio','piso','referencia','fotografia','latitud','longitud',
+        'usuarioId','fechaRegistro'];
+      return d.keys().hasAll(campos) && d.keys().hasOnly(campos)
+        && texto(d.nombre,150) && d.nombre.size() > 0 && texto(d.categoria,100)
+        && texto(d.descripcion,3000) && d.fecha is timestamp && texto(d.ubicacion,250)
+        && d.estado in ['Disponible','Reclamado','Entregado'] && texto(d.tipo,100)
+        && texto(d.usuario,150) && texto(d.contacto,254) && texto(d.edificio,100)
+        && texto(d.piso,50) && texto(d.referencia,300) && foto(d.fotografia)
+        && (d.latitud is int || d.latitud is float) && d.latitud >= -90 && d.latitud <= 90
+        && (d.longitud is int || d.longitud is float) && d.longitud >= -180 && d.longitud <= 180
+        && texto(d.usuarioId,128) && d.fechaRegistro is timestamp;
+    }
+    match /publicaciones/{id} {
+      allow read: if miembro();
+      allow create: if admin() && publicacionValida(request.resource.data)
+        && request.resource.data.usuarioId == request.auth.uid
+        && request.resource.data.fechaRegistro == request.time
+        && request.resource.data.estado == 'Disponible';
+      allow update: if admin() && publicacionValida(request.resource.data)
+        && request.resource.data.usuarioId == resource.data.usuarioId
+        && request.resource.data.fechaRegistro == resource.data.fechaRegistro;
+      allow delete: if admin();
+    }
+    function objetoPath(id) {
+      return /databases/$(database)/documents/publicaciones/$(id);
+    }
+    function solicitudValida(d) {
+      let campos = ['objetoId','objetoNombre','usuarioId','correo','nombreSolicitante','telefono',
+        'descripcion','fotoEvidencia','fecha','estado','motivoRechazo','fechaResolucion','notificacionLeida'];
+      return d.keys().hasAll(campos) && d.keys().hasOnly(campos)
+        && texto(d.objetoId,128) && d.objetoId.matches('^[A-Za-z0-9]+$')
+        && texto(d.objetoNombre,150) && texto(d.usuarioId,128) && texto(d.correo,254)
+        && texto(d.nombreSolicitante,150) && d.nombreSolicitante.size() > 0
+        && texto(d.telefono,40) && texto(d.descripcion,3000) && d.descripcion.size() > 0
+        && foto(d.fotoEvidencia) && d.fecha is timestamp
+        && d.estado in ['Pendiente','Aprobada','Rechazada'] && texto(d.motivoRechazo,1000)
+        && (d.fechaResolucion == null || d.fechaResolucion is timestamp)
+        && d.notificacionLeida is bool;
+    }
+    function nuevaSolicitud(d) {
+      return solicitudValida(d) && d.usuarioId == request.auth.uid
+        && d.correo == request.auth.token.email && d.estado == 'Pendiente'
+        && d.fecha == request.time && d.fechaResolucion == null
+        && d.motivoRechazo == '' && d.notificacionLeida == false
+        && exists(objetoPath(d.objetoId))
+        && get(objetoPath(d.objetoId)).data.estado == 'Disponible'
+        && get(objetoPath(d.objetoId)).data.nombre == d.objetoNombre;
+    }
+    function resolucionValida(d) {
+      return solicitudValida(d) && resource.data.estado == 'Pendiente'
+        && d.diff(resource.data).affectedKeys().hasOnly(['estado','motivoRechazo','fechaResolucion','notificacionLeida'])
+        && d.fechaResolucion == request.time && d.notificacionLeida == false
+        && ((d.estado == 'Rechazada' && d.motivoRechazo.size() > 0)
+          || (d.estado == 'Aprobada' && d.motivoRechazo == ''
+            && get(objetoPath(d.objetoId)).data.estado == 'Disponible'
+            && getAfter(objetoPath(d.objetoId)).data.estado == 'Reclamado'));
+    }
+    match /solicitudes/{id} {
+      allow read: if admin() || (estudiante() && resource.data.usuarioId == request.auth.uid);
+      allow create: if estudiante() && nuevaSolicitud(request.resource.data);
+      allow update: if (admin() && resolucionValida(request.resource.data))
+        || (estudiante() && resource.data.usuarioId == request.auth.uid
+          && resource.data.estado in ['Aprobada','Rechazada']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notificacionLeida'])
+          && request.resource.data.notificacionLeida == true);
+      allow delete: if false;
+    }
+    // Documento temporal sin datos personales. Borrar esta regla tras la prueba.
+    match /pruebas_conexion/estado {
+      allow get: if institucional();
+      allow list, write: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
