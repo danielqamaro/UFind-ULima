@@ -29,25 +29,9 @@ Rama sugerida: feature/firebase-firestore-base. Este paquete añade archivos; no
 
 ## Reglas y alta de cuentas
 
-Para datos reales se exige correo institucional verificado y perfil remoto. No basta con que el texto del correo termine en el dominio. La excepción temporal de lectura de `pruebas_conexion/estado` solo requiere sesión institucional, sin verificación, y no concede ningún otro permiso.
+Para este prototipo se exige una sesión de Firebase Authentication con correo del dominio `@aloe.ulima.edu.pe` y un perfil remoto. No se exige confirmar el correo mediante un enlace. El dominio escrito no prueba que la cuenta pertenezca a un estudiante real: usar solo datos ficticios hasta incorporar un mecanismo de comprobación de identidad o restringir el acceso por otra vía. No asignar roles administrativos a cuentas cuya titularidad no se haya comprobado por un medio autorizado.
 
-Tras el registro real, el responsable de autenticación debe incorporar un flujo que envíe el correo de verificación, espere confirmación y recargue el usuario/token. En una pantalla de prueba, con sesión real iniciada:
-
-```dart
-import 'package:ufind/services/firestore/firestore_base.dart';
-import 'package:ufind/repositories/firestore/repositorios_firestore.dart';
-
-// Dentro de una función async, no en main antes de iniciar sesión:
-final base = FirestoreBase();
-print(await base.probarConexion());
-await base.enviarVerificacion(); // Solo al solicitar el envío, no en cada rebuild.
-// Después de que la persona confirme el enlace:
-if (await base.comprobarVerificacion()) {
-  await FirebasePerfilesRepository(base).crearPropio(nombre: 'Nombre de prueba');
-}
-```
-
-En la integración real obtener nombre y carrera del formulario, no usar el literal de prueba. `crearPropio` es idempotente: no sobrescribe el perfil ni el rol existentes. El perfil se consulta/edita solo por su titular; correo y rol no se modifican desde el cliente. Para asignar administrador, un miembro autorizado del proyecto debe cambiar manualmente `usuarios/{uid}.rol` a `administrador` en Firebase Console después de que el usuario verificado cree su perfil. Nunca aceptar rol desde registro. Las rutas y botones admin todavía necesitan protección con el rol real y restauración de sesión. El modo demo debe continuar exclusivamente con repositorios locales y sin sesión real.
+El flujo de acceso crea el perfil por UID al registrar una cuenta nueva o completar el perfil de una cuenta anterior. `crearPropio` es idempotente: no sobrescribe perfiles ni roles existentes. El perfil se consulta/edita solo por su titular; correo y rol no se modifican desde el cliente. Para asignar administrador, un miembro autorizado debe editar `usuarios/{uid}.rol` en Firebase Console únicamente para una cuenta de prueba bajo su control. Nunca aceptar rol desde registro. Las rutas principales comprueban el rol real obtenido del servidor. El modo demo sigue exclusivamente con repositorios locales y sin sesión real. Véase `ACCESO_FIRESTORE.md`.
 
 ## Contratos y uso por módulos
 
@@ -56,15 +40,15 @@ En la integración real obtener nombre y carrera del formulario, no usar el lite
 - `SolicitudesRemotas`: observarPropias (consulta por UID obligatoria), observarTodas (administrador), crear (devuelve ID), resolver, marcarLeida.
 - Los métodos concretos están en `repositorios_firestore.dart`. No escribir listas completas en Firestore. Las consultas no exigen índices compuestos inicialmente; si se añaden filtros/ordenamientos, documentar índices necesarios.
 - La aprobación usa transacción y marca el objeto Reclamado al resolver una solicitud Aprobada. El rechazo requiere motivo. Las reglas comprueban la transición atómica de aprobación; la eliminación de publicaciones y otros cambios de estado son permisos administrativos. La política de solicitudes pendientes duplicadas por usuario/objeto todavía requiere diseño (un documento de bloqueo determinista o transacción con índice auxiliar). No asumir que está resuelta por los IDs automáticos.
-- Cada integrante debe adaptar su ViewModel y pantallas a los modelos nuevos y probar sus operaciones. No sustituir `int` por `String` en el modelo local sin actualizar todos sus consumidores. Solo un integrador debe modificar app_dependencies.dart. Cancelar suscripciones al cambiar de sesión y evitar que datos cacheados de un usuario se muestren a otro; no iniciar consultas remotas antes del login/verificación. Aún no se conecta ningún repositorio remoto a la interfaz.
+- Cada integrante debe adaptar su ViewModel y pantallas a los modelos nuevos y probar sus operaciones. No sustituir `int` por `String` en el modelo local sin actualizar todos sus consumidores. Solo un integrador debe modificar app_dependencies.dart. Cancelar suscripciones al cambiar de sesión y evitar que datos cacheados de un usuario se muestren a otro; no iniciar consultas remotas antes de completar el acceso. El alta y lectura del perfil se integran en el flujo de acceso; los demás módulos siguen pendientes.
 
 ## Pruebas de aceptación antes del merge
 
 - `flutter analyze` sin errores nuevos; ejecutar la app y probar login, registro y logout, incluida salida desde panel admin y perfil alumno.
-- Usuario real: prueba de conexión desde servidor, verificación por email y alta de perfil; editar datos sin cambiar rol/correo.
+- Usuario real: prueba de conexión desde servidor, alta de perfil y lectura por UID; editar datos sin cambiar rol/correo.
 - Reglas: sin auth/demo denegado; estudiante no lee otro perfil ni solicitudes ajenas, no escribe publicaciones, no cambia rol, no aprueba; admin puede CRUD publicaciones y resolver; estudiante consulta solo sus solicitudes y marca notificación resuelta como leída. Comprobar que dos aprobaciones concurrentes no reservan el mismo objeto simultáneamente mediante el flujo del repositorio. Usar pruebas ficticias con cuentas de prueba autorizadas, no datos personales reales.
 - Firestore rules no han sido desplegadas ni probadas en emulador desde ChatGPT. El paquete no incluye cambios de pubspec.lock porque Flutter debe resolverlos localmente. No se ha ejecutado compilación.
 
 ## Entrega al equipo
 
-Después de probar, `git add` únicamente los archivos nuevos y pubspec.yaml/pubspec.lock, commit, push de feature/firebase-firestore-base. Abrir PR con base develop y compare feature/firebase-firestore-base, nunca main. Los compañeros crean sus ramas desde develop una vez fusionada la base.
+Después de probar y revisar `git status`, `git add .`, commit, push de feature/firebase-firestore-base. Abrir PR con base develop y compare feature/firebase-firestore-base, nunca main. Los compañeros crean sus ramas desde develop una vez fusionada la base.

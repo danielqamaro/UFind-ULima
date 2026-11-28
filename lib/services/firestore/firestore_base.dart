@@ -18,15 +18,6 @@ class FirestoreBase {
     return u;
   }
 
-  Future<void> enviarVerificacion() => usuario.sendEmailVerification();
-
-  Future<bool> comprobarVerificacion() async {
-    await usuario.reload();
-    final u = usuario;
-    await u.getIdToken(true);
-    return u.emailVerified;
-  }
-
   Future<String> probarConexion() async {
     // Forzar lectura del servidor, no de la caché local.
     final doc = await db.collection('pruebas_conexion').doc('estado')

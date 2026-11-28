@@ -90,7 +90,7 @@ class AlumnoPerfil extends StatelessWidget {
                 ],
                 const SizedBox(height: 19),
                 FilledButton.icon(
-                  onPressed: () => _editar(context),
+                  onPressed: scope.sesion.esDemo ? () => _editar(context) : null,
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Editar mis datos y foto'),
                 ),
@@ -138,9 +138,9 @@ class AlumnoPerfil extends StatelessWidget {
                     contentPadding: const EdgeInsets.all(17),
                     leading: const Icon(Icons.verified_user_outlined),
                     title: const Text('Datos del perfil'),
-                    subtitle: const Text(
-                      'Los datos adicionales del perfil aún no se sincronizan con la nube.',
-                    ),
+                    subtitle: Text(scope.sesion.esDemo
+                      ? 'Perfil de demostración: datos locales.'
+                      : 'Perfil guardado en Firestore. La edición remota se habilitará al migrar este módulo.'),
                   ),
                 ),
                 const SizedBox(height: 24),

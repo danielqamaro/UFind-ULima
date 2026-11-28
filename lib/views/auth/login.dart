@@ -34,10 +34,9 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final scope = widget.dependencias;
       final correo = _correo.text.trim().toLowerCase();
-      await scope.sesion.iniciarSesion(correo, _password.text,
-          perfil: scope.usuarios.buscarPorCorreo(correo));
+      await scope.sesion.iniciarSesion(correo, _password.text);
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, '/inicio', (route) => false);
+      Navigator.pushNamedAndRemoveUntil(context, '/acceso', (route) => false);
     } on FirebaseAuthException catch (error) {
       final mensaje = switch (error.code) {
         'invalid-credential' || 'user-not-found' || 'wrong-password' =>
@@ -64,7 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
           ? 'admin-demo@aloe.ulima.edu.pe'
           : 'demo@aloe.ulima.edu.pe';
       await scope.sesion.prepararDemo(correo,
-          perfil: scope.usuarios.buscarPorCorreo(correo));
+          perfil: scope.usuarios.buscarPorCorreo(correo),
+          administrador: administrador);
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(
           context, administrador ? '/admin' : '/inicio', (route) => false);

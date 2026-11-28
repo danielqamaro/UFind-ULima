@@ -5,20 +5,17 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email is string
         && request.auth.token.email.matches('^[^@]+@aloe[.]ulima[.]edu[.]pe$');
     }
-    function verificado() {
-      return institucional() && request.auth.token.email_verified == true;
-    }
     function perfilPath(uid) {
       return /databases/$(database)/documents/usuarios/$(uid);
     }
     function rol(valor) {
-      return verificado() && exists(perfilPath(request.auth.uid))
+      return institucional() && exists(perfilPath(request.auth.uid))
         && get(perfilPath(request.auth.uid)).data.rol == valor;
     }
     function admin() { return rol('administrador'); }
     function estudiante() { return rol('estudiante'); }
     function miembro() { return estudiante() || admin(); }
-    function propio(uid) { return verificado() && request.auth.uid == uid; }
+    function propio(uid) { return institucional() && request.auth.uid == uid; }
     function texto(v, maximo) { return v is string && v.size() <= maximo; }
     function foto(v) {
       return texto(v, 2048) && (v == '' || v.matches('^https://.+$') || v.matches('^gs://.+$'));

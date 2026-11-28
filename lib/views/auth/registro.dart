@@ -40,7 +40,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
         carrera: _carrera.text,
       );
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, '/inicio', (r) => false);
+      Navigator.pushNamedAndRemoveUntil(context, '/acceso', (r) => false);
     } on FirebaseAuthException catch (error) {
       final mensaje = switch (error.code) {
         'email-already-in-use' => 'Ya existe una cuenta con ese correo.',
@@ -94,6 +94,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                     textCapitalization: TextCapitalization.words,
                     decoration: const InputDecoration(labelText: 'Nombre completo *',
                       prefixIcon: Icon(Icons.badge_outlined)),
+                    maxLength: 150,
                     validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Escribe tu nombre completo' : null,
                   ),
                   const SizedBox(height: 14),
@@ -109,6 +110,7 @@ class _RegistroScreenState extends State<RegistroScreen> {
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _carrera,
+                    maxLength: 150,
                     enabled: !_guardando,
                     decoration: const InputDecoration(labelText: 'Carrera (opcional)',
                       prefixIcon: Icon(Icons.school_outlined)),
