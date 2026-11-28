@@ -1,5 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-
 import 'package:ufind/services/validadores.dart';
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/views/widgets/boton_tema.dart';
@@ -7,7 +7,6 @@ import 'package:ufind/views/widgets/boton_tema.dart';
 class RegistroScreen extends StatefulWidget {
   const RegistroScreen({super.key, required this.dependencias});
   final AppDependencies dependencias;
-
   @override
   State<RegistroScreen> createState() => _RegistroScreenState();
 }
@@ -33,30 +32,35 @@ class _RegistroScreenState extends State<RegistroScreen> {
   }
 
   Future<void> _crear() async {
-    if (!_form.currentState!.validate() || _guardando) return;
+    if (_guardando || !_form.currentState!.validate()) return;
     setState(() => _guardando = true);
     try {
-      final scope = widget.dependencias;
-      final usuario = await scope.usuarios.registrar(
-        nombre: _nombre.text,
-        correo: _correo.text,
+      await widget.dependencias.sesion.registrarCuenta(
+        _correo.text, _password.text, _nombre.text,
         carrera: _carrera.text,
       );
       if (!mounted) return;
-      scope.sesion.ingresarDemo(usuario.correo, perfil: usuario);
       Navigator.pushNamedAndRemoveUntil(context, '/inicio', (r) => false);
-    } catch (error) {
-      if (!mounted) return;
-      final mensaje = error is StateError
-          ? error.message
-          : error is ArgumentError
-          ? error.message
-          : 'No se pudo guardar el perfil.';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('$mensaje')));
+    } on FirebaseAuthException catch (error) {
+      final mensaje = switch (error.code) {
+        'email-already-in-use' => 'Ya existe una cuenta con ese correo.',
+        'weak-password' => 'La contraseña es demasiado débil.',
+        'invalid-email' => 'El correo electrónico no es válido.',
+        'network-request-failed' => 'Comprueba tu conexión a internet.',
+        'too-many-requests' => 'Demasiados intentos. Intenta más tarde.',
+        _ => 'No se pudo crear la cuenta.',
+      };
+      _mostrarError(mensaje);
+    } catch (_) {
+      _mostrarError('No se pudo crear la cuenta.');
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
+  }
+
+  void _mostrarError(String mensaje) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
   @override
@@ -76,118 +80,75 @@ class _RegistroScreenState extends State<RegistroScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.person_add_alt_1_rounded,
-                    size: 66,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                  Icon(Icons.person_add_alt_1_rounded, size: 66,
+                    color: Theme.of(context).colorScheme.primary),
                   const SizedBox(height: 12),
-                  Text(
-                    'Únete a UFind',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+                  Text('Únete a UFind', style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 8),
-                  Text(
-                    'Crea tu perfil para identificar tus solicitudes.',
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 18),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(15),
-                      child: Text(
-                        'Cuenta de demostración: los datos quedan solo en este móvil. '
-                        'La contraseña no se almacena ni se valida al ingresar. '
-                        'Usa una contraseña ficticia.',
-                      ),
-                    ),
-                  ),
+                  Text('Crea tu perfil para identificar tus solicitudes.',
+                    style: Theme.of(context).textTheme.bodyLarge),
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _nombre,
+                    enabled: !_guardando,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nombre completo *',
-                      prefixIcon: Icon(Icons.badge_outlined),
-                    ),
-                    validator: (v) => (v?.trim().length ?? 0) < 3
-                        ? 'Escribe tu nombre completo'
-                        : null,
+                    decoration: const InputDecoration(labelText: 'Nombre completo *',
+                      prefixIcon: Icon(Icons.badge_outlined)),
+                    validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Escribe tu nombre completo' : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _correo,
+                    enabled: !_guardando,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Correo institucional *',
-                      hintText: 'usuario@aloe.ulima.edu.pe',
-                      prefixIcon: Icon(Icons.alternate_email_rounded),
-                    ),
-                    validator: (v) =>
-                        Validadores.esCorreoInstitucional(v?.trim() ?? '')
-                        ? null
-                        : 'Usa un correo @aloe.ulima.edu.pe',
+                    decoration: const InputDecoration(labelText: 'Correo institucional *',
+                      hintText: 'usuario@aloe.ulima.edu.pe', prefixIcon: Icon(Icons.alternate_email_rounded)),
+                    validator: (v) => Validadores.esCorreoInstitucional(v?.trim() ?? '')
+                        ? null : 'Usa un correo @aloe.ulima.edu.pe',
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _carrera,
-                    decoration: const InputDecoration(
-                      labelText: 'Carrera (opcional)',
-                      prefixIcon: Icon(Icons.school_outlined),
-                    ),
+                    enabled: !_guardando,
+                    decoration: const InputDecoration(labelText: 'Carrera (opcional)',
+                      prefixIcon: Icon(Icons.school_outlined)),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _password,
+                    enabled: !_guardando,
                     obscureText: _ocultar,
                     decoration: InputDecoration(
-                      labelText: 'Contraseña ficticia *',
+                      labelText: 'Contraseña *',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         onPressed: () => setState(() => _ocultar = !_ocultar),
-                        tooltip: _ocultar
-                            ? 'Mostrar contraseña'
-                            : 'Ocultar contraseña',
-                        icon: Icon(
-                          _ocultar
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
+                        tooltip: _ocultar ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                        icon: Icon(_ocultar ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                       ),
                     ),
-                    validator: (v) => (v?.length ?? 0) < 6
-                        ? 'Mínimo 6 caracteres de prueba'
-                        : null,
+                    validator: (v) => (v?.length ?? 0) < 6 ? 'Mínimo 6 caracteres' : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
                     controller: _confirmacion,
+                    enabled: !_guardando,
                     obscureText: _ocultar,
-                    decoration: const InputDecoration(
-                      labelText: 'Confirmar contraseña *',
-                      prefixIcon: Icon(Icons.verified_user_outlined),
-                    ),
-                    validator: (v) => v != _password.text
-                        ? 'Las contraseñas no coinciden'
-                        : null,
+                    decoration: const InputDecoration(labelText: 'Confirmar contraseña *',
+                      prefixIcon: Icon(Icons.verified_user_outlined)),
+                    validator: (v) => v != _password.text ? 'Las contraseñas no coinciden' : null,
                   ),
                   const SizedBox(height: 22),
                   FilledButton.icon(
                     onPressed: _guardando ? null : _crear,
                     icon: _guardando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                         : const Icon(Icons.check_circle_outline_rounded),
-                    label: Text(
-                      _guardando ? 'Guardando...' : 'Crear perfil y continuar',
-                    ),
+                    label: Text(_guardando ? 'Guardando...' : 'Crear perfil y continuar'),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _guardando ? null : () => Navigator.pop(context),
                     child: const Text('Ya tengo una cuenta: volver al inicio'),
                   ),
                 ],
