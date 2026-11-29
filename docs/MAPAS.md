@@ -4,7 +4,7 @@
 
 Trabajo realizado en el mismo worktree y rama `feature/mapas`. Se conservaron
 todos los archivos modificados y nuevos previos. Sin commits, push ni PR.
-El catálogo contiene 21 puntos cartográficos contrastados y 12 entradas pendientes.
+El catálogo contiene 24 puntos cartográficos contrastados y 9 entradas pendientes.
 Verificado significa que una fuente consultada publica ese punto: no implica
 levantamiento topográfico ni garantía de acceso actual a cada edificio.
 
@@ -38,6 +38,9 @@ cartográficas de edificios, no coordenadas de objetos ni instrucciones de acces
 | L2 | Edificio L2 | -12.08574 | -76.97157 | https://mapcarta.com/W1052153555 |
 | L3 | Edificio L3 | -12.08566 | -76.97130 | https://mapcarta.com/W1052153556 |
 | P | Edificio P | -12.08663 | -76.96895 | https://mapcarta.com/W1565865420 |
+| N | Edificio N | -12.085839 | -76.970444 | https://www.openstreetmap.org/relation/14044115 |
+| O1 | Edificio O1 | -12.085026 | -76.969868 | https://www.openstreetmap.org/way/1052153493 |
+| O2 | Edificio O2 | -12.085344 | -76.969873 | https://www.openstreetmap.org/way/1052153492 |
 | BIBLIOTECA | Biblioteca Antonio Pinilla (M) | -12.08492 | -76.97115 | https://mapcarta.com/es/N10117134785 |
 | PARQUE_CRUZ_DEL_SUR | Parque Cruz del Sur | -12.08647 | -76.97015 | https://mapcarta.com/W1311378475 |
 
@@ -47,7 +50,7 @@ https://www.ulima.edu.pe/sites/default/files/event/file/zonasseguras-a4-may2024.
 La página oficial de contacto también identifica A1 como sede de objetos perdidos:
 https://www.ulima.edu.pe/la-universidad/ubicacion-y-contacto
 
-D1, D2, F1, N, O1 y O2 quedan pendientes de coordenadas (latitud/longitud null).
+D1, D2 y F1 quedan pendientes de coordenadas (latitud/longitud null).
 Los quioscos A/B/C y la losa deportiva multiusos también constan en ese plano,
 pero quedan pendientes. No se estimaron posiciones a partir del dibujo ni se
 reutilizaron las coordenadas ficticias de publicaciones_demo.dart. Un plano de
@@ -84,15 +87,36 @@ tildes y espacios repetidos. Pabellón V se asocia a A1 conforme a la fuente
 cartográfica; Biblioteca se asocia a Biblioteca Antonio Pinilla. No utiliza
 coincidencias parciales ni proximidad geográfica.
 
-Cuatro publicaciones demo quedan sin punto verificado: Cafetería principal
-está reconocida como pendiente; Complejo deportivo, Laboratorio de Ciencias y
-Pabellón R siguen desconocidos. La fuente oficial sitúa el complejo deportivo en
+Tres publicaciones demo quedan sin punto verificado: Cafetería principal
+está reconocida como pendiente; Complejo deportivo y Laboratorio de Ciencias
+siguen desconocidos. Pabellón R ahora se reconoce como N. La fuente oficial sitúa el complejo deportivo en
 Mayorazgo, Ate: no debe confundirse con la losa del campus principal.
-No se inventó una equivalencia para Laboratorio de Ciencias o Pabellón R.
+No se inventó una equivalencia para Laboratorio de Ciencias.
 La cantidad sin punto se consulta con el icono de información del encabezado.
 El detalle pendiente/desconocido conserva los textos y NO construye un mapa.
 
 ## Correspondencia y búsqueda
+
+### Verificación adicional de O1, O2 y N
+
+La ficha oficial 2026 confirma los rótulos O1, O2 y N:
+https://www.ulima.edu.pe/sites/default/files/section_web/files/info_sheet_2026.pdf
+Se consultó directamente la API pública de OpenStreetMap (29/11/2026), sin
+depender de que Mapcarta indexe cada edificio:
+
+- https://api.openstreetmap.org/api/0.6/way/1052153493/full (O1, versión 2).
+- https://api.openstreetmap.org/api/0.6/way/1052153492/full (O2, versión 4).
+- https://api.openstreetmap.org/api/0.6/relation/14044115/full (N, versión 5).
+
+Los tres puntos se calcularon como centroides de área de sus polígonos en
+longitud/latitud, redondeados a seis decimales. Para N se restaron las áreas de
+los anillos interiores 1017409972 y 1017409973 al exterior 1052153573. Se comprobó
+que cada centro pertenece al polígono y que el de N no cae en sus patios.
+Son puntos representativos derivados de geometrías verificadas, no posiciones
+medidas por GPS ni estimaciones sobre el dibujo del plano. O1/O2 están etiquetados
+como building:part (torres), por eso no aparecían como edificios independientes
+en algunas búsquedas. Alias OSM: Torre A→O1, Torre B→O2, Pabellón R→N.
+La anotación fixme de N afecta alturas/pisos, no identifica coordenadas inventadas.
 
 `ubicacionesCampus` es la única lista. `obtenerUbicacionesVerificadas()` filtra
 los puntos dibujables; `buscarUbicacionPorId()` consulta IDs y
@@ -232,7 +256,7 @@ seleccionar un emulador o teléfono y ejecutar lib/main.dart. Para comprobar:
 
 1. Ingresar → Probar como estudiante → Mapa.
 2. Buscar A1, seleccionar Edificio A1, abrir Mochila negra y su ubicación.
-3. Buscar A2 (lista vacía), O2 (pendiente), Biblioteca y Cafetería principal.
+3. Buscar A2 (lista vacía), O1, O2, N, D1 (pendiente), Biblioteca y Cafetería principal.
 4. En G cambiar Disponible/Reclamado/Entregado/Todos. Acercar/alejar el mapa.
 5. Repetir en tema oscuro y dispositivo pequeño; volver con la flecha o Atrás.
 6. Con una cuenta real autorizada, comprobar snapshots y estados según la lista
@@ -269,7 +293,7 @@ Antes de integrar:
    mediante el flujo remoto del equipo o consola. Con el panel abierto, cambiar
    edificio y estado, añadir y eliminar publicaciones. El mapa debe mantener
    exactamente el mismo número de marcadores.
-4. Probar edificio desconocido, O2 pendiente, colección vacía, error de permisos,
+4. Probar edificio desconocido, D1 pendiente, colección vacía, error de permisos,
    desconexión y reintento. Firestore puede servir caché sin reportar error de red;
    la interfaz no afirma que cada snapshot venga del servidor.
 5. Cerrar sesión y alternar usuarios/demo sin mostrar resultados anteriores.

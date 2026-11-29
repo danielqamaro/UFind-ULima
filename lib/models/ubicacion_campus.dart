@@ -142,9 +142,28 @@ const ubicacionesCampus = [
     -76.97130,
     alias: ['Pabellón Wa'],
   ),
-  UbicacionCampus.pendiente('N', 'Edificio N'),
-  UbicacionCampus.pendiente('O1', 'Edificio O1'),
-  UbicacionCampus.pendiente('O2', 'Edificio O2'),
+  // Centroides de las geometrías OSM verificadas; método y fuentes en MAPAS.md.
+  UbicacionCampus(
+    'N',
+    'Edificio N',
+    -12.085839,
+    -76.970444,
+    alias: ['Pabellón R'],
+  ),
+  UbicacionCampus(
+    'O1',
+    'Edificio O1',
+    -12.085026,
+    -76.969868,
+    alias: ['Torre O1', 'Torre A'],
+  ),
+  UbicacionCampus(
+    'O2',
+    'Edificio O2',
+    -12.085344,
+    -76.969873,
+    alias: ['Torre O2', 'Torre B'],
+  ),
   UbicacionCampus('P', 'Edificio P', -12.08663, -76.96895),
   UbicacionCampus(
     'BIBLIOTECA',

@@ -57,7 +57,10 @@ void main() {
     expect(buscarUbicacion('Pabellon V')?.id, 'A1');
     expect(buscarUbicacion('Biblioteca')?.id, 'BIBLIOTECA');
     expect(buscarUbicacion('A10'), isNull);
-    expect(buscarUbicacion('O2')?.verificada, isFalse);
+    expect(buscarUbicacion('O2')?.verificada, isTrue);
+    expect(buscarUbicacion('Torre A')?.id, 'O1');
+    expect(buscarUbicacion('Torre B')?.id, 'O2');
+    expect(buscarUbicacion('Pabellón R')?.id, 'N');
     expect(buscarUbicacion(''), isNull);
   });
 
@@ -78,7 +81,7 @@ void main() {
         buscarUbicaciones('  CAFETERIA ').map((u) => u.id),
         containsAll(['F2', 'CAFETERIA_O', 'CAFETERIA_PRINCIPAL']),
       );
-      expect(buscarUbicaciones('o2').single.verificada, isFalse);
+      expect(buscarUbicaciones('o2').single.verificada, isTrue);
       expect(buscarUbicaciones('inexistente'), isEmpty);
       expect(buscarUbicaciones(''), isEmpty);
       expect(
@@ -92,7 +95,7 @@ void main() {
       );
       expect(relacionarUbicacion(edificio: 'A1', ubicacion: 'G'), isNull);
       expect(
-        relacionarUbicacion(edificio: 'O2', ubicacion: 'aula 101')?.verificada,
+        relacionarUbicacion(edificio: 'D1', ubicacion: 'aula 101')?.verificada,
         isFalse,
       );
       expect(
@@ -113,7 +116,7 @@ void main() {
         crearRepositorio: () => throw StateError('Demo no debe usar Firebase'),
       );
       expect(modelo.enUbicacion('A1', 'Disponible').single.local!.id, 2);
-      expect(modelo.sinUbicacion, 4);
+      expect(modelo.sinUbicacion, 3);
       locales.cambiarEstado(2, 'Entregado');
       expect(modelo.enUbicacion('A1', 'Disponible'), isEmpty);
       expect(modelo.enUbicacion('A1', 'Entregado').length, 1);
@@ -135,7 +138,7 @@ void main() {
     expect(modelo.cargando, isTrue);
     repo.eventos.add([
       publicacion('doc-abc', 'A1'),
-      publicacion('doc-xyz', 'O2'),
+      publicacion('doc-xyz', 'D1'),
     ]);
     await Future<void>.delayed(Duration.zero);
     expect(modelo.cargando, isFalse);
