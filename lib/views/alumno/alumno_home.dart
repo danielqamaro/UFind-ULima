@@ -4,18 +4,24 @@ import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/views/widgets/foto_perfil.dart';
 import 'package:ufind/views/widgets/objeto_card.dart';
 import 'package:ufind/views/widgets/tarjeta_busqueda.dart';
+import 'package:ufind/views/alumno/catalogo_remoto.dart';
+
 import 'detalle_objeto.dart';
 import 'notificaciones.dart';
+
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
+import 'package:ufind/viewmodels/catalogo_remoto_viewmodel.dart';
 
 class AlumnoHome extends StatelessWidget {
   final PublicacionesViewModel viewModel;
   final AppDependencies dependencias;
+  final CatalogoRemotoViewModel? catalogo;
   final void Function(int) cambiarPagina;
   const AlumnoHome({
     super.key,
     required this.viewModel,
     required this.dependencias,
+    this.catalogo,
     required this.cambiarPagina,
   });
 
@@ -101,29 +107,35 @@ class AlumnoHome extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            ListenableBuilder(
-              listenable: viewModel,
-              builder: (context, _) {
-                final recientes = viewModel.obtenerRecientes();
-                if (recientes.isEmpty) {
-                  return const Text('No hay objetos publicados aún.');
-                }
-                return Column(
-                  children: [
-                    for (final objeto in recientes)
-                      ObjetoCard(
-                        objeto: objeto,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => DetalleObjetoScreen(objeto: objeto, dependencias: dependencias),
+            if (sesion.accesoReal)
+              CatalogoRemoto(soloRecientes: true, viewModel: catalogo!)
+            else
+              ListenableBuilder(
+                listenable: viewModel,
+                builder: (context, _) {
+                  final recientes = viewModel.obtenerRecientes();
+                  if (recientes.isEmpty) {
+                    return const Text('No hay objetos publicados aún.');
+                  }
+                  return Column(
+                    children: [
+                      for (final objeto in recientes)
+                        ObjetoCard(
+                          objeto: objeto,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => DetalleObjetoScreen(
+                                objeto: objeto,
+                                dependencias: dependencias,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),
