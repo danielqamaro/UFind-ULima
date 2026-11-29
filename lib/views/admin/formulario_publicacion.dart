@@ -66,6 +66,19 @@ class _FormularioPublicacionScreenState
     return esRemota ? _foto : '';
   }
 
+  // Coordenadas numéricas y dentro de rango, igual que exigen las reglas.
+  bool _coordenadasValidas(LatLng punto) {
+    final lat = punto.latitude;
+    final lng = punto.longitude;
+    return lat.isFinite &&
+        lng.isFinite &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180 &&
+        !(lat == 0 && lng == 0);
+  }
+
   String _formatearFecha(DateTime fecha) =>
       '${fecha.day.toString().padLeft(2, '0')}/'
       '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
@@ -209,6 +222,13 @@ class _FormularioPublicacionScreenState
     if (!_camposValidos()) {
       setState(() {
         _mensajeError = 'Completa los campos obligatorios y selecciona un punto en el mapa.';
+      });
+      return;
+    }
+
+    if (!_coordenadasValidas(_ubicacionMapa!)) {
+      setState(() {
+        _mensajeError = 'La ubicación seleccionada no es válida. Elige otro punto en el mapa.';
       });
       return;
     }
@@ -386,21 +406,21 @@ class _FormularioPublicacionScreenState
             ),
             const SizedBox(height: 18),
             _etiqueta('Fotografía (opcional)'),
-            FotoObjeto(ruta: _foto, alto: 220),
+            FotoObjeto(ruta: _fotoParaGuardar, alto: 220),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _sesionReal
                       ? null
                       : () => _elegirFoto(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera_outlined),
                   label: const Text('Tomar foto'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _sesionReal
                       ? null
                       : () => _elegirFoto(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
@@ -412,7 +432,7 @@ class _FormularioPublicacionScreenState
             const SizedBox(height: 8),
             Text(
               _sesionReal
-                  ? 'Por ahora la foto no se sube al servidor: la publicación se guarda sin foto.'
+                  ? 'La subida de fotos aún no está habilitada: la publicación se guarda con una imagen genérica.'
                   : 'La foto se conserva en el almacenamiento privado de la aplicación.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
