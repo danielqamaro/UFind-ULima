@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/views/widgets/foto_perfil.dart';
+
 import 'editar_perfil.dart';
 
 class AlumnoPerfil extends StatelessWidget {
@@ -34,7 +35,9 @@ class AlumnoPerfil extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo cerrar la sesión. Intenta nuevamente.')),
+        const SnackBar(
+          content: Text('No se pudo cerrar la sesión. Intenta nuevamente.'),
+        ),
       );
     }
   }
@@ -42,7 +45,9 @@ class AlumnoPerfil extends StatelessWidget {
   Future<void> _editar(BuildContext context) async {
     final guardado = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => EditarPerfilScreen(dependencias: dependencias)),
+      MaterialPageRoute(
+        builder: (_) => EditarPerfilScreen(dependencias: dependencias),
+      ),
     );
     if (guardado == true && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -66,7 +71,13 @@ class AlumnoPerfil extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Center(child: FotoPerfil(ruta: scope.sesion.foto, radio: 60)),
+                Center(
+                  child: FotoPerfil(
+                    ruta: scope.sesion.foto,
+                    radio: 60,
+                    permitirLocal: scope.sesion.esDemo,
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Text(
                   scope.sesion.nombre,
@@ -90,7 +101,9 @@ class AlumnoPerfil extends StatelessWidget {
                 ],
                 const SizedBox(height: 19),
                 FilledButton.icon(
-                  onPressed: scope.sesion.esDemo ? () => _editar(context) : null,
+                  onPressed: scope.sesion.esEstudiante
+                      ? () => _editar(context)
+                      : null,
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Editar mis datos y foto'),
                 ),
@@ -128,6 +141,11 @@ class AlumnoPerfil extends StatelessWidget {
                                 : 'No especificado',
                           ),
                         ),
+                        ListTile(
+                          leading: const Icon(Icons.badge_outlined),
+                          title: const Text('Rol'),
+                          subtitle: Text(scope.sesion.rol ?? 'Sin sesión'),
+                        ),
                       ],
                     ),
                   ),
@@ -138,9 +156,11 @@ class AlumnoPerfil extends StatelessWidget {
                     contentPadding: const EdgeInsets.all(17),
                     leading: const Icon(Icons.verified_user_outlined),
                     title: const Text('Datos del perfil'),
-                    subtitle: Text(scope.sesion.esDemo
-                      ? 'Perfil de demostración: datos locales.'
-                      : 'Perfil guardado en Firestore. La edición remota se habilitará al migrar este módulo.'),
+                    subtitle: Text(
+                      scope.sesion.esDemo
+                          ? 'Perfil de demostración: datos locales.'
+                          : 'Tus datos se guardan en tu perfil de Firestore. La subida de fotografías está pendiente de habilitación.',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

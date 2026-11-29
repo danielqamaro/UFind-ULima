@@ -3,9 +3,15 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 class FotoPerfil extends StatelessWidget {
-  const FotoPerfil({super.key, required this.ruta, this.radio = 50});
+  const FotoPerfil({
+    super.key,
+    required this.ruta,
+    this.radio = 50,
+    this.permitirLocal = true,
+  });
   final String ruta;
   final double radio;
+  final bool permitirLocal;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +31,15 @@ class FotoPerfil extends StatelessWidget {
       child: SizedBox(
         width: radio * 2,
         height: radio * 2,
-        child: ruta.startsWith('file:')
+        child:
+            ruta.startsWith('https://') &&
+                Uri.tryParse(ruta)?.host.isNotEmpty == true
+            ? Image.network(
+                ruta,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => respaldo(),
+              )
+            : permitirLocal && ruta.startsWith('file:')
             ? Image.file(
                 File(ruta.substring(5)),
                 fit: BoxFit.cover,

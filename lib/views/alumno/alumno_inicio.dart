@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ufind/app/app_dependencies.dart';
 
 import 'package:ufind/views/alumno/alumno_home.dart';
-import 'package:ufind/views/temporal/proximamente_screen.dart';
+import 'package:ufind/views/alumno/mapa_campus.dart';
 import 'package:ufind/views/alumno/alumno_perfil.dart';
 import 'package:ufind/views/alumno/alumno_solicitudes.dart';
 import 'package:ufind/views/alumno/lista_objetos.dart';
@@ -86,6 +86,11 @@ class _AlumnoInicioState extends State<AlumnoInicio> {
         descripcion:
             'Próximamente podrás consultar las ubicaciones del campus.',
       ),
+      ListaObjetosScreen(
+        viewModel: widget.viewModel,
+        dependencias: widget.dependencias,
+      ),
+      MapaCampusScreen(dependencias: widget.dependencias),
       AlumnoSolicitudes(dependencias: widget.dependencias),
       AlumnoPerfil(dependencias: widget.dependencias),
     ];

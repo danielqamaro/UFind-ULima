@@ -5,17 +5,21 @@ import 'package:ufind/services/fotos_service.dart';
 import 'package:ufind/views/widgets/foto_objeto.dart';
 
 import 'package:latlong2/latlong.dart';
-import 'package:ufind/models/objeto_publicacion.dart';
+import 'package:ufind/app/app_dependencies.dart';
+import 'package:ufind/models/firestore/modelos_firestore.dart';
 import 'package:ufind/views/admin/seleccionar_ubicacion.dart';
+import 'package:ufind/viewmodels/admin_publicaciones_viewmodel.dart';
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
 
 class FormularioPublicacionScreen extends StatefulWidget {
-  final PublicacionesViewModel viewModel;
-  final ObjetoPublicacion? objeto;
+  final AdminPublicacionesViewModel viewModel;
+  final AppDependencies dependencias;
+  final PublicacionFirestore? objeto;
 
   const FormularioPublicacionScreen({
     super.key,
     required this.viewModel,
+    required this.dependencias,
     this.objeto,
   });
 
@@ -34,6 +38,8 @@ class _FormularioPublicacionScreenState
   final TextEditingController _referenciaController = TextEditingController();
   String _foto = '';
   bool _cargandoFoto = false;
+  bool _guardando = false;
+  DateTime _fecha = DateUtils.dateOnly(DateTime.now());
 
   final List<String> _categorias = const [
     'Tecnología',
@@ -50,20 +56,42 @@ class _FormularioPublicacionScreenState
 
   bool get _esEdicion => widget.objeto != null;
 
+  // En sesión real Firestore solo acepta fotos con URL (https:// o gs://).
+  // Mientras no haya proveedor de fotos, se guarda vacía (placeholder).
+  bool get _sesionReal => widget.dependencias.sesion.accesoReal;
+
+  String get _fotoParaGuardar {
+    if (!_sesionReal) return _foto;
+    final esRemota = _foto.startsWith('https://') || _foto.startsWith('gs://');
+    return esRemota ? _foto : '';
+  }
+
+  // Coordenadas numéricas y dentro de rango, igual que exigen las reglas.
+  bool _coordenadasValidas(LatLng punto) {
+    final lat = punto.latitude;
+    final lng = punto.longitude;
+    return lat.isFinite &&
+        lng.isFinite &&
+        lat >= -90 &&
+        lat <= 90 &&
+        lng >= -180 &&
+        lng <= 180 &&
+        !(lat == 0 && lng == 0);
+  }
+
+  String _formatearFecha(DateTime fecha) =>
+      '${fecha.day.toString().padLeft(2, '0')}/'
+      '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
+
   @override
   void initState() {
     super.initState();
     final objeto = widget.objeto;
 
-    if (objeto == null) {
-      final hoy = DateTime.now();
-      _fechaController.text =
-          '${hoy.day.toString().padLeft(2, '0')}/'
-          '${hoy.month.toString().padLeft(2, '0')}/${hoy.year}';
-    } else {
+    if (objeto != null) {
+      _fecha = objeto.fecha;
       _nombreController.text = objeto.nombre;
       _descripcionController.text = objeto.descripcion;
-      _fechaController.text = objeto.fecha;
       _edificioController.text = objeto.edificio;
       _pisoController.text = objeto.piso;
       _referenciaController.text = objeto.referencia;
@@ -71,6 +99,7 @@ class _FormularioPublicacionScreenState
       _categoria = objeto.categoria;
       _ubicacionMapa = LatLng(objeto.latitud, objeto.longitud);
     }
+    _fechaController.text = _formatearFecha(_fecha);
   }
 
   @override
@@ -129,7 +158,7 @@ class _FormularioPublicacionScreenState
       context,
       MaterialPageRoute(
         builder: (context) => SeleccionarUbicacionScreen(
-          viewModel: widget.viewModel,
+          viewModel: widget.dependencias.publicaciones,
           ubicacionInicial: _ubicacionMapa,
         ),
       ),
@@ -162,16 +191,20 @@ class _FormularioPublicacionScreenState
 
   Future<void> _elegirFecha() async {
     final hoy = DateTime.now();
+    final primera = DateTime(2020);
+    final ultima = DateTime(hoy.year + 1);
+    final inicial = _fecha.isBefore(primera) || _fecha.isAfter(ultima) ? hoy : _fecha;
     final seleccion = await showDatePicker(
       context: context,
-      initialDate: hoy,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(hoy.year + 1),
+      initialDate: inicial,
+      firstDate: primera,
+      lastDate: ultima,
     );
     if (seleccion != null && mounted) {
-      _fechaController.text =
-          '${seleccion.day.toString().padLeft(2, '0')}/'
-          '${seleccion.month.toString().padLeft(2, '0')}/${seleccion.year}';
+      setState(() {
+        _fecha = DateUtils.dateOnly(seleccion);
+        _fechaController.text = _formatearFecha(_fecha);
+      });
     }
   }
 
@@ -189,6 +222,13 @@ class _FormularioPublicacionScreenState
     if (!_camposValidos()) {
       setState(() {
         _mensajeError = 'Completa los campos obligatorios y selecciona un punto en el mapa.';
+      });
+      return;
+    }
+
+    if (!_coordenadasValidas(_ubicacionMapa!)) {
+      setState(() {
+        _mensajeError = 'La ubicación seleccionada no es válida. Elige otro punto en el mapa.';
       });
       return;
     }
@@ -214,39 +254,8 @@ class _FormularioPublicacionScreenState
             ),
             ElevatedButton(
               onPressed: () {
-                final punto = _ubicacionMapa!;
-
-                if (_esEdicion) {
-                  widget.viewModel.actualizarPublicacion(
-                    objeto: widget.objeto!,
-                    nombre: _nombreController.text.trim(),
-                    categoria: _categoria,
-                    descripcion: _descripcionController.text.trim(),
-                    fecha: _fechaController.text.trim(),
-                    edificio: _edificioController.text.trim(),
-                    piso: _pisoController.text.trim(),
-                    referencia: _referenciaController.text.trim(),
-                    fotografia: _foto,
-                    latitud: punto.latitude,
-                    longitud: punto.longitude,
-                  );
-                } else {
-                  widget.viewModel.agregarPublicacion(
-                    nombre: _nombreController.text.trim(),
-                    categoria: _categoria,
-                    descripcion: _descripcionController.text.trim(),
-                    fecha: _fechaController.text.trim(),
-                    edificio: _edificioController.text.trim(),
-                    piso: _pisoController.text.trim(),
-                    referencia: _referenciaController.text.trim(),
-                    fotografia: _foto,
-                    latitud: punto.latitude,
-                    longitud: punto.longitude,
-                  );
-                }
-
                 Navigator.pop(dialogContext);
-                Navigator.pop(context);
+                _enviar();
               },
               child: const Text('Confirmar'),
             ),
@@ -254,6 +263,63 @@ class _FormularioPublicacionScreenState
         );
       },
     );
+  }
+
+  Future<void> _enviar() async {
+    final punto = _ubicacionMapa!;
+    final edificio = _edificioController.text.trim();
+    final piso = _pisoController.text.trim();
+    final anterior = widget.objeto;
+
+    final publicacion = PublicacionFirestore(
+      id: anterior?.id ?? '',
+      nombre: _nombreController.text.trim(),
+      categoria: _categoria,
+      descripcion: _descripcionController.text.trim(),
+      fecha: _fecha,
+      ubicacion: '$edificio, $piso',
+      estado: anterior?.estado ?? 'Disponible',
+      tipo: anterior?.tipo ?? 'Encontrado',
+      usuario: anterior?.usuario ?? 'Administración ULima',
+      contacto: anterior?.contacto ??
+          PublicacionesViewModel.contactoAdministracion,
+      edificio: edificio,
+      piso: piso,
+      referencia: _referenciaController.text.trim(),
+      fotografia: _fotoParaGuardar,
+      latitud: punto.latitude,
+      longitud: punto.longitude,
+      usuarioId: anterior?.usuarioId ?? '',
+      fechaRegistro: anterior?.fechaRegistro,
+    );
+
+    setState(() {
+      _guardando = true;
+      _mensajeError = '';
+    });
+
+    try {
+      if (_esEdicion) {
+        await widget.viewModel.actualizar(publicacion);
+      } else {
+        await widget.viewModel.crear(publicacion);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _esEdicion ? 'Publicación actualizada.' : 'Publicación creada.',
+          ),
+        ),
+      );
+      Navigator.pop(context);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _guardando = false;
+        _mensajeError = AdminPublicacionesViewModel.mensajeError(error);
+      });
+    }
   }
 
   Widget _etiqueta(String texto) {
@@ -340,21 +406,21 @@ class _FormularioPublicacionScreenState
             ),
             const SizedBox(height: 18),
             _etiqueta('Fotografía (opcional)'),
-            FotoObjeto(ruta: _foto, alto: 220),
+            FotoObjeto(ruta: _fotoParaGuardar, alto: 220),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _sesionReal
                       ? null
                       : () => _elegirFoto(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera_outlined),
                   label: const Text('Tomar foto'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _sesionReal
                       ? null
                       : () => _elegirFoto(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
@@ -365,7 +431,9 @@ class _FormularioPublicacionScreenState
             if (_cargandoFoto) const LinearProgressIndicator(),
             const SizedBox(height: 8),
             Text(
-              'La foto se conserva en el almacenamiento privado de la aplicación.',
+              _sesionReal
+                  ? 'La subida de fotos aún no está habilitada: la publicación se guarda con una imagen genérica.'
+                  : 'La foto se conserva en el almacenamiento privado de la aplicación.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 18),
@@ -403,10 +471,16 @@ class _FormularioPublicacionScreenState
             SizedBox(
               height: 56,
               child: ElevatedButton(
-                onPressed: _cargandoFoto ? null : _guardar,
-                child: Text(
-                  _esEdicion ? 'Guardar cambios' : 'Crear publicación',
-                ),
+                onPressed: _cargandoFoto || _guardando ? null : _guardar,
+                child: _guardando
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        _esEdicion ? 'Guardar cambios' : 'Crear publicación',
+                      ),
               ),
             ),
           ],

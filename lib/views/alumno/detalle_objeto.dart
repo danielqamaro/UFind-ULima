@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/objeto_publicacion.dart';
+import 'package:ufind/models/publicacion_mapa.dart';
+import 'package:ufind/models/firestore/modelos_firestore.dart';
 import 'package:ufind/views/widgets/foto_objeto.dart';
 import 'package:ufind/views/widgets/etiqueta_estado.dart';
 
@@ -9,7 +11,8 @@ import 'formulario_reclamo.dart';
 import 'mapa_detalle.dart';
 
 class DetalleObjetoScreen extends StatelessWidget {
-  final ObjetoPublicacion objeto;
+  final ObjetoPublicacion? objeto;
+  final PublicacionFirestore? publicacionRemota;
   final AppDependencies dependencias;
   final bool permitirReclamo;
 
@@ -18,9 +21,19 @@ class DetalleObjetoScreen extends StatelessWidget {
     required this.objeto,
     required this.dependencias,
     this.permitirReclamo = true,
-  });
+  }) : publicacionRemota = null;
+
+  const DetalleObjetoScreen.remoto({
+    super.key,
+    required PublicacionFirestore publicacion,
+    required this.dependencias,
+  }) : publicacionRemota = publicacion,
+       objeto = null,
+       permitirReclamo = false;
 
   Future<void> _solicitar(BuildContext context) async {
+    final objeto = this.objeto;
+    if (objeto == null) return;
     final scope = dependencias;
     final correo = scope.sesion.correo;
     if (correo == null) {
@@ -91,6 +104,9 @@ class DetalleObjetoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final objeto = publicacionRemota == null
+        ? PublicacionMapa.local(this.objeto!)
+        : PublicacionMapa.remota(publicacionRemota!);
     return Scaffold(
       appBar: AppBar(title: const Text('Detalle del objeto')),
       body: SafeArea(
@@ -161,7 +177,8 @@ class DetalleObjetoScreen extends StatelessWidget {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => MapaDetalleScreen(objeto: objeto),
+                  builder: (_) =>
+                      MapaDetalleScreen.publicacion(publicacion: objeto),
                 ),
               ),
               icon: const Icon(Icons.map_outlined),
@@ -185,6 +202,10 @@ class DetalleObjetoScreen extends StatelessWidget {
                 ),
               ),
             if (permitirReclamo) const SizedBox(height: 12),
+            if (publicacionRemota != null)
+              const Text(
+                'Los reclamos de publicaciones remotas aún no están habilitados desde el mapa.',
+              ),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
                 context: context,
