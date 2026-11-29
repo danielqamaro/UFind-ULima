@@ -7,12 +7,42 @@ import 'package:ufind/app/app_dependencies.dart';
 
 import 'package:ufind/views/temporal/proximamente_screen.dart';
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
+import 'package:ufind/viewmodels/admin_publicaciones_viewmodel.dart';
+import 'package:ufind/repositories/demo_publicaciones_admin_repository.dart';
+import 'package:ufind/repositories/firestore/repositorios_firestore.dart';
+import 'package:ufind/services/firestore/firestore_base.dart';
 
-class AdminInicio extends StatelessWidget {
+class AdminInicio extends StatefulWidget {
   final PublicacionesViewModel viewModel;
   final AppDependencies dependencias;
 
   const AdminInicio({super.key, required this.viewModel, required this.dependencias});
+
+  @override
+  State<AdminInicio> createState() => _AdminInicioState();
+}
+
+class _AdminInicioState extends State<AdminInicio> {
+  late final AdminPublicacionesViewModel _publicaciones;
+
+  AppDependencies get dependencias => widget.dependencias;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sesión real: Firestore. Modo demo: datos locales adaptados.
+    _publicaciones = AdminPublicacionesViewModel(
+      dependencias.sesion.accesoReal
+          ? FirebasePublicacionesRepository(FirestoreBase())
+          : DemoPublicacionesAdminRepository(widget.viewModel),
+    )..iniciar();
+  }
+
+  @override
+  void dispose() {
+    _publicaciones.dispose();
+    super.dispose();
+  }
 
   Widget _resumen({
     required String titulo,
@@ -103,7 +133,7 @@ class AdminInicio extends StatelessWidget {
       ),
       body: SafeArea(
         child: ListenableBuilder(
-          listenable: viewModel,
+          listenable: _publicaciones,
           builder: (context, child) {
             return ListView(
               padding: const EdgeInsets.all(18),
@@ -117,14 +147,14 @@ class AdminInicio extends StatelessWidget {
                   children: [
                     _resumen(
                       titulo: 'Total',
-                      cantidad: viewModel.cantidadPublicaciones,
+                      cantidad: _publicaciones.cantidadPublicaciones,
                       icono: Icons.inventory_2_outlined,
                       color: const Color(0xFFF36F21),
                     ),
                     const SizedBox(width: 10),
                     _resumen(
                       titulo: 'Disponibles',
-                      cantidad: viewModel.cantidadDisponibles,
+                      cantidad: _publicaciones.cantidadDisponibles,
                       icono: Icons.schedule,
                       color: Colors.blue,
                     ),
@@ -135,14 +165,14 @@ class AdminInicio extends StatelessWidget {
                   children: [
                     _resumen(
                       titulo: 'Reclamados',
-                      cantidad: viewModel.cantidadReclamados,
+                      cantidad: _publicaciones.cantidadReclamados,
                       icono: Icons.person_search_outlined,
                       color: Colors.amber,
                     ),
                     const SizedBox(width: 10),
                     _resumen(
                       titulo: 'Entregados',
-                      cantidad: viewModel.cantidadEntregados,
+                      cantidad: _publicaciones.cantidadEntregados,
                       icono: Icons.check_circle_outline,
                       color: Colors.green,
                     ),
@@ -163,7 +193,10 @@ class AdminInicio extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) =>
-                            FormularioPublicacionScreen(viewModel: viewModel),
+                            FormularioPublicacionScreen(
+                              viewModel: _publicaciones,
+                              dependencias: dependencias,
+                            ),
                       ),
                     );
                   },
@@ -177,7 +210,7 @@ class AdminInicio extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) =>
-                            GestionPublicacionesScreen(viewModel: viewModel, dependencias: dependencias),
+                            GestionPublicacionesScreen(viewModel: _publicaciones, dependencias: dependencias),
                       ),
                     );
                   },
