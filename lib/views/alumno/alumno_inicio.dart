@@ -81,15 +81,6 @@ class _AlumnoInicioState extends State<AlumnoInicio> {
           viewModel: widget.viewModel,
           dependencias: widget.dependencias,
         ),
-      const ProximamenteScreen(
-        titulo: 'Mapa del campus',
-        descripcion:
-            'Próximamente podrás consultar las ubicaciones del campus.',
-      ),
-      ListaObjetosScreen(
-        viewModel: widget.viewModel,
-        dependencias: widget.dependencias,
-      ),
       MapaCampusScreen(dependencias: widget.dependencias),
       AlumnoSolicitudes(dependencias: widget.dependencias),
       AlumnoPerfil(dependencias: widget.dependencias),

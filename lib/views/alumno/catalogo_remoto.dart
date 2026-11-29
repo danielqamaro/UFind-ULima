@@ -20,7 +20,7 @@ class CatalogoRemoto extends StatefulWidget {
 
 class _CatalogoRemotoState extends State<CatalogoRemoto> {
   String _busqueda = '';
-  String _categoria = 'TodasS';
+  String _categoria = 'Todas';
   DateTimeRange? _fechas;
 
   static const _categorias = [
