@@ -11,6 +11,7 @@ class FirestoreBase {
   CollectionReference<Map<String, dynamic>> get usuarios => db.collection('usuarios');
   CollectionReference<Map<String, dynamic>> get publicaciones => db.collection('publicaciones');
   CollectionReference<Map<String, dynamic>> get solicitudes => db.collection('solicitudes');
+  CollectionReference<Map<String, dynamic>> get bloqueosSolicitudes => db.collection('bloqueosSolicitudes');
 
   User get usuario {
     final u = auth.currentUser;
