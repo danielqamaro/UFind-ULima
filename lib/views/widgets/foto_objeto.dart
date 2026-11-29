@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'foto_storage.dart';
+
 /// Presenta fotos de assets y fotos capturadas localmente de manera uniforme.
 class FotoObjeto extends StatelessWidget {
   final String ruta;
@@ -22,6 +24,16 @@ class FotoObjeto extends StatelessWidget {
     if (ruta.startsWith('file:')) {
       foto = Image.file(
         File(ruta.substring(5)),
+        fit: ajuste,
+        width: double.infinity,
+        height: alto,
+        errorBuilder: (_, _, _) => _fallback(context),
+      );
+    } else if (ruta.startsWith('gs://')) {
+      foto = FotoStorage(ruta: ruta, fallback: _fallback(context), fit: ajuste);
+    } else if (ruta.startsWith('https://')) {
+      foto = Image.network(
+        ruta,
         fit: ajuste,
         width: double.infinity,
         height: alto,

@@ -6,6 +6,10 @@ import 'package:ufind/views/temporal/proximamente_screen.dart';
 import 'package:ufind/views/alumno/alumno_perfil.dart';
 import 'package:ufind/views/alumno/alumno_solicitudes.dart';
 import 'package:ufind/views/alumno/lista_objetos.dart';
+import 'package:ufind/views/alumno/catalogo_remoto.dart';
+import 'package:ufind/repositories/firestore/repositorios_firestore.dart';
+import 'package:ufind/services/firestore/firestore_base.dart';
+import 'package:ufind/viewmodels/catalogo_remoto_viewmodel.dart';
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
 
 class AlumnoInicio extends StatefulWidget {
@@ -22,6 +26,43 @@ class AlumnoInicio extends StatefulWidget {
 
 class _AlumnoInicioState extends State<AlumnoInicio> {
   int _indice = 0;
+  CatalogoRemotoViewModel? _catalogo;
+  String? _catalogoUid;
+
+  void _sincronizarCatalogo() {
+    final sesion = widget.dependencias.sesion;
+    if (sesion.accesoReal && sesion.uid != null) {
+      if (_catalogo != null && _catalogoUid == sesion.uid) return;
+      _catalogo?.dispose();
+      _catalogoUid = sesion.uid;
+      _catalogo = CatalogoRemotoViewModel(
+        FirebasePublicacionesRepository(FirestoreBase()),
+      );
+    } else {
+      _catalogo?.dispose();
+      _catalogo = null;
+      _catalogoUid = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _sincronizarCatalogo();
+  }
+
+  @override
+  void didUpdateWidget(covariant AlumnoInicio oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sincronizarCatalogo();
+  }
+
+  @override
+  void dispose() {
+    _catalogo?.dispose();
+    super.dispose();
+  }
+
   void _irA(int i) => setState(() => _indice = i);
 
   @override
@@ -29,13 +70,17 @@ class _AlumnoInicioState extends State<AlumnoInicio> {
     final paginas = [
       AlumnoHome(
         viewModel: widget.viewModel,
+        catalogo: _catalogo,
         cambiarPagina: _irA,
         dependencias: widget.dependencias,
       ),
-      ListaObjetosScreen(
-        viewModel: widget.viewModel,
-        dependencias: widget.dependencias,
-      ),
+      if (widget.dependencias.sesion.accesoReal)
+        CatalogoRemoto(viewModel: _catalogo!)
+      else
+        ListaObjetosScreen(
+          viewModel: widget.viewModel,
+          dependencias: widget.dependencias,
+        ),
       const ProximamenteScreen(
         titulo: 'Mapa del campus',
         descripcion:
