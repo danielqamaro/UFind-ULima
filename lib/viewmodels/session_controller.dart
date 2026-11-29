@@ -202,4 +202,15 @@ class SessionController extends ChangeNotifier {
     _limpiar();
     notifyListeners();
   }
+
+  // Solo refresca los datos visibles tras guardar; no adopta correo, UID ni rol.
+  void actualizarDatosPerfilRemoto(UsuarioPerfil perfil) {
+    if (!accesoReal || _perfil == null || perfil.id != _uid ||
+        perfil.correo != _correo) {
+      return;
+    }
+    _perfil = _perfil!.copyWith(nombre: perfil.nombre, carrera: perfil.carrera,
+      telefono: perfil.telefono, foto: perfil.foto);
+    notifyListeners();
+  }
 }

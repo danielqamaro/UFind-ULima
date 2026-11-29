@@ -21,6 +21,18 @@ class FotosService {
   }
 
   Future<String> conservar(XFile imagen, {bool perfil = false}) async {
+    if (perfil) {
+      if (!RegExp(r'\.(jpe?g|png|webp|heic|heif)$')
+          .hasMatch(imagen.name.toLowerCase())) {
+        throw ArgumentError(
+          'Selecciona una imagen JPG, PNG, WebP o HEIC/HEIF.',
+        );
+      }
+      final bytes = await imagen.length();
+      if (bytes == 0 || bytes > 5 * 1024 * 1024) {
+        throw ArgumentError('La fotografía debe pesar entre 1 byte y 5 MB.');
+      }
+    }
     final documentos = await _documentos();
     final carpeta = Directory(
       '${documentos.path}/${perfil ? 'ufind_perfiles' : 'ufind_fotos'}',

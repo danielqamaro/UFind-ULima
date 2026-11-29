@@ -4,7 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:ufind/services/fotos_service.dart';
 
 /// Copia una fotografía a la carpeta privada de la aplicación.
-/// Al guardarse el perfil se conserva la ruta `file:` (solo dispositivo actual).
+/// Demo puede guardar `file:`; en sesión real se usa solo para previsualizar.
 Future<String?> seleccionarFotoPerfil(BuildContext context) async {
   final fuente = await showModalBottomSheet<ImageSource>(
     context: context,
