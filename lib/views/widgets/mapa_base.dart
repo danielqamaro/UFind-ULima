@@ -2,70 +2,87 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ufind/models/objeto_publicacion.dart';
+import 'package:ufind/models/ubicacion_campus.dart';
 
 class MapaBase extends StatelessWidget {
-  static const LatLng centroUlima = LatLng(-12.08553, -76.97077);
-
-  final List<ObjetoPublicacion> objetos;
+  static const centroUlima = LatLng(-12.08470, -76.97115);
   final LatLng centroInicial;
   final double zoomInicial;
   final LatLng? puntoSeleccionado;
-  final void Function(ObjetoPublicacion)? onObjetoTap;
+  final String? ubicacionSeleccionadaId;
+  final void Function(UbicacionCampus)? onUbicacionTap;
   final void Function(LatLng)? onMapaTap;
+  final MapController? mapController;
 
   const MapaBase({
     super.key,
-    required this.objetos,
+    // Compatibilidad con el selector administrativo. No genera marcadores.
+    List<ObjetoPublicacion> objetos = const [],
     this.centroInicial = centroUlima,
-    this.zoomInicial = 17.5,
+    this.zoomInicial = 17,
     this.puntoSeleccionado,
-    this.onObjetoTap,
+    this.ubicacionSeleccionadaId,
+    this.onUbicacionTap,
     this.onMapaTap,
+    this.mapController,
   });
-
-  Color _colorMarcador(ObjetoPublicacion objeto) {
-    if (objeto.estado == 'Entregado') {
-      return Colors.green;
-    }
-
-    if (objeto.estado == 'Reclamado') {
-      return Colors.amber.shade800;
-    }
-
-    return const Color(0xFFF36F21);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final List<Marker> marcadores = objetos.map((objeto) {
+    final marcadores = obtenerUbicacionesVerificadas().map((ubicacion) {
+      final seleccionada = ubicacion.id == ubicacionSeleccionadaId;
       return Marker(
-        point: LatLng(objeto.latitud, objeto.longitud),
-        width: 50,
-        height: 50,
-        child: IconButton(
-          tooltip: objeto.nombre,
-          padding: EdgeInsets.zero,
-          onPressed: onObjetoTap == null
-              ? null
-              : () {
-                  onObjetoTap!(objeto);
-                },
-          icon: Icon(
-            Icons.location_on,
-            color: _colorMarcador(objeto),
-            size: 42,
-            shadows: const [
-              Shadow(
-                color: Colors.black54,
-                blurRadius: 5,
-                offset: Offset(0, 2),
+        point: LatLng(ubicacion.latitud!, ubicacion.longitud!),
+        width: ubicacion.nombreCorto.length > 3 ? 60 : 44,
+        height: 48,
+        child: Semantics(
+          button: true,
+          selected: seleccionada,
+          label: ubicacion.nombre,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onUbicacionTap == null
+                ? null
+                : () => onUbicacionTap!(ubicacion),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                decoration: BoxDecoration(
+                  color: seleccionada
+                      ? const Color(0xFFF36F21)
+                      : Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFF36F21),
+                    width: seleccionada ? 3 : 2,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 3,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  ubicacion.nombreCorto,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: seleccionada
+                        ? Colors.black
+                        : Theme.of(context).colorScheme.onSurface,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         ),
       );
     }).toList();
-
+    // Se mantiene la selección manual del administrador.
     if (puntoSeleccionado != null) {
       marcadores.add(
         Marker(
@@ -76,43 +93,67 @@ class MapaBase extends StatelessWidget {
             Icons.add_location_alt,
             color: Colors.blue,
             size: 44,
-            shadows: [
-              Shadow(
-                color: Colors.black54,
-                blurRadius: 5,
-                offset: Offset(0, 2),
-              ),
-            ],
           ),
         ),
       );
     }
-
     return FlutterMap(
+      mapController: mapController,
       options: MapOptions(
         initialCenter: centroInicial,
         initialZoom: zoomInicial,
         minZoom: 15,
-        maxZoom: 19,
-
-        onTap: onMapaTap == null
-            ? null
-            : (tapPosition, punto) {
-                onMapaTap!(punto);
-              },
+        maxZoom: 20,
+        onTap: onMapaTap == null ? null : (_, punto) => onMapaTap!(punto),
       ),
       children: [
         TileLayer(
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           userAgentPackageName: 'pe.edu.ulima.lostfound',
+          maxNativeZoom: 19,
         ),
-
         MarkerLayer(markers: marcadores),
-
-        const SimpleAttributionWidget(
-          source: Text(
-            '© OpenStreetMap contributors',
-            style: TextStyle(fontSize: 10, color: Colors.black),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Builder(
+            builder: (context) => Card(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Acercar mapa',
+                    icon: const Icon(Icons.add),
+                    onPressed: () {
+                      final camera = MapCamera.of(context);
+                      MapController.of(context)
+                          .move(camera.center, (camera.zoom + 1).clamp(15, 20));
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Alejar mapa',
+                    icon: const Icon(Icons.remove),
+                    onPressed: () {
+                      final camera = MapCamera.of(context);
+                      MapController.of(context)
+                          .move(camera.center, (camera.zoom - 1).clamp(15, 20));
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const Align(
+          alignment: Alignment.bottomLeft,
+          child: ColoredBox(
+            color: Colors.white,
+            child: Padding(
+              padding: EdgeInsets.all(4),
+              child: Text(
+                '© OpenStreetMap contributors\nopenstreetmap.org/copyright',
+                style: TextStyle(fontSize: 10, color: Colors.black),
+              ),
+            ),
           ),
         ),
       ],

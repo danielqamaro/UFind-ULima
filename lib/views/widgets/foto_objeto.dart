@@ -19,7 +19,15 @@ class FotoObjeto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget foto;
-    if (ruta.startsWith('file:')) {
+    if (ruta.startsWith('https://')) {
+      foto = Image.network(
+        ruta,
+        fit: ajuste,
+        width: double.infinity,
+        height: alto,
+        errorBuilder: (_, _, _) => _fallback(context),
+      );
+    } else if (ruta.startsWith('file:')) {
       foto = Image.file(
         File(ruta.substring(5)),
         fit: ajuste,
