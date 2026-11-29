@@ -1,8 +1,13 @@
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ufind/repositories/local_publicaciones_repository.dart';
 import 'package:ufind/repositories/local_solicitudes_repository.dart';
 import 'package:ufind/repositories/local_usuarios_repository.dart';
+import 'package:ufind/repositories/firestore/repositorios_firestore.dart';
+
+import 'package:ufind/services/firestore/firestore_base.dart';
+
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
 import 'package:ufind/viewmodels/solicitudes_viewmodel.dart';
 import 'package:ufind/viewmodels/usuarios_viewmodel.dart';
@@ -26,12 +31,19 @@ class AppDependencies {
 
   static Future<AppDependencies> cargar() async {
     final preferencias = await SharedPreferences.getInstance();
+
+    // Una única instancia de sesión para toda la aplicación.
+    final sesion = SessionController();
+
+    // Los repositorios locales se conservan para el modo demo.
     final publicaciones = PublicacionesViewModel(
       repository: LocalPublicacionesRepository(preferencias),
     );
+
     final solicitudes = SolicitudesViewModel(
       repository: LocalSolicitudesRepository(preferencias),
     );
+
     final usuarios = UsuariosViewModel(
       repository: LocalUsuariosRepository(preferencias),
     );
@@ -47,7 +59,14 @@ class AppDependencies {
       solicitudes: solicitudes,
       usuarios: usuarios,
       tema: ThemeController(preferencias),
-      sesion: SessionController(),
+      sesion: sesion,
+    );
+  }
+
+  // Se llama solamente después de validar una sesión real.
+  void activarFirebase() {
+    publicaciones.conectarRemoto(
+      FirebasePublicacionesRepository(FirestoreBase()),
     );
   }
 

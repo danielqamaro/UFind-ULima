@@ -1,5 +1,8 @@
+
 class ObjetoPublicacion {
   final int id;
+  String? firestoreId;
+
   String nombre;
   String categoria;
   String descripcion;
@@ -18,6 +21,7 @@ class ObjetoPublicacion {
 
   ObjetoPublicacion({
     required this.id,
+    this.firestoreId,
     required this.nombre,
     required this.categoria,
     required this.descripcion,
@@ -35,28 +39,31 @@ class ObjetoPublicacion {
     required this.longitud,
   });
 
-  factory ObjetoPublicacion.fromJson(Map<String, dynamic> json) =>
-      ObjetoPublicacion(
-        id: (json['id'] as num).toInt(),
-        nombre: json['nombre'] as String,
-        categoria: json['categoria'] as String,
-        descripcion: json['descripcion'] as String,
-        fecha: json['fecha'] as String,
-        ubicacion: json['ubicacion'] as String,
-        estado: json['estado'] as String,
-        tipo: json['tipo'] as String,
-        usuario: json['usuario'] as String,
-        contacto: json['contacto'] as String,
-        edificio: json['edificio'] as String,
-        piso: json['piso'] as String,
-        referencia: json['referencia'] as String,
-        fotografia: json['fotografia'] as String,
-        latitud: (json['latitud'] as num).toDouble(),
-        longitud: (json['longitud'] as num).toDouble(),
-      );
+  factory ObjetoPublicacion.fromJson(Map<String, dynamic> json) {
+    return ObjetoPublicacion(
+      id: (json['id'] as num).toInt(),
+      firestoreId: json['firestoreId'] as String?,
+      nombre: json['nombre'] as String,
+      categoria: json['categoria'] as String,
+      descripcion: json['descripcion'] as String,
+      fecha: json['fecha'] as String,
+      ubicacion: json['ubicacion'] as String,
+      estado: json['estado'] as String,
+      tipo: json['tipo'] as String,
+      usuario: json['usuario'] as String,
+      contacto: json['contacto'] as String,
+      edificio: json['edificio'] as String,
+      piso: json['piso'] as String,
+      referencia: json['referencia'] as String,
+      fotografia: json['fotografia'] as String,
+      latitud: (json['latitud'] as num).toDouble(),
+      longitud: (json['longitud'] as num).toDouble(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'firestoreId': firestoreId,
     'nombre': nombre,
     'categoria': categoria,
     'descripcion': descripcion,
