@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:ufind/services/fotos_remotas_service.dart';
 import 'package:ufind/services/fotos_service.dart';
 import 'package:ufind/views/widgets/foto_objeto.dart';
 
@@ -56,14 +57,30 @@ class _FormularioPublicacionScreenState
 
   bool get _esEdicion => widget.objeto != null;
 
-  // En sesión real Firestore solo acepta fotos con URL (https:// o gs://).
-  // Mientras no haya proveedor de fotos, se guarda vacía (placeholder).
   bool get _sesionReal => widget.dependencias.sesion.accesoReal;
 
-  String get _fotoParaGuardar {
-    if (!_sesionReal) return _foto;
-    final esRemota = _foto.startsWith('https://') || _foto.startsWith('gs://');
-    return esRemota ? _foto : '';
+  // En sesión real Firestore solo acepta fotos remotas (https:// o gs://).
+  // Una foto nueva se sube a Storage; si falla, se conserva la anterior o
+  // se guarda vacía (imagen genérica) para no perder la publicación.
+  Future<({String ruta, bool subida})> _prepararFoto() async {
+    if (!_sesionReal) return (ruta: _foto, subida: true);
+    if (_foto.startsWith('https://') || _foto.startsWith('gs://')) {
+      return (ruta: _foto, subida: true);
+    }
+    final anterior = widget.objeto?.fotografia ?? '';
+    final respaldo =
+        anterior.startsWith('https://') || anterior.startsWith('gs://')
+            ? anterior
+            : '';
+    if (!_foto.startsWith('file:')) return (ruta: respaldo, subida: true);
+    try {
+      final ruta = await FotosRemotasService()
+          .subirPublicacion(XFile(_foto.substring(5)))
+          .timeout(const Duration(seconds: 30));
+      return (ruta: ruta, subida: true);
+    } catch (_) {
+      return (ruta: respaldo, subida: false);
+    }
   }
 
   // Coordenadas numéricas y dentro de rango, igual que exigen las reglas.
@@ -271,6 +288,14 @@ class _FormularioPublicacionScreenState
     final piso = _pisoController.text.trim();
     final anterior = widget.objeto;
 
+    setState(() {
+      _guardando = true;
+      _mensajeError = '';
+    });
+
+    final foto = await _prepararFoto();
+    if (!mounted) return;
+
     final publicacion = PublicacionFirestore(
       id: anterior?.id ?? '',
       nombre: _nombreController.text.trim(),
@@ -286,17 +311,12 @@ class _FormularioPublicacionScreenState
       edificio: edificio,
       piso: piso,
       referencia: _referenciaController.text.trim(),
-      fotografia: _fotoParaGuardar,
+      fotografia: foto.ruta,
       latitud: punto.latitude,
       longitud: punto.longitude,
       usuarioId: anterior?.usuarioId ?? '',
       fechaRegistro: anterior?.fechaRegistro,
     );
-
-    setState(() {
-      _guardando = true;
-      _mensajeError = '';
-    });
 
     try {
       if (_esEdicion) {
@@ -308,7 +328,11 @@ class _FormularioPublicacionScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _esEdicion ? 'Publicación actualizada.' : 'Publicación creada.',
+            !foto.subida
+                ? 'Publicación guardada, pero no se pudo subir la foto.'
+                : _esEdicion
+                    ? 'Publicación actualizada.'
+                    : 'Publicación creada.',
           ),
         ),
       );
@@ -406,21 +430,21 @@ class _FormularioPublicacionScreenState
             ),
             const SizedBox(height: 18),
             _etiqueta('Fotografía (opcional)'),
-            FotoObjeto(ruta: _fotoParaGuardar, alto: 220),
+            FotoObjeto(ruta: _foto, alto: 220),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto || _sesionReal
+                  onPressed: _cargandoFoto
                       ? null
                       : () => _elegirFoto(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera_outlined),
                   label: const Text('Tomar foto'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto || _sesionReal
+                  onPressed: _cargandoFoto
                       ? null
                       : () => _elegirFoto(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
@@ -432,7 +456,7 @@ class _FormularioPublicacionScreenState
             const SizedBox(height: 8),
             Text(
               _sesionReal
-                  ? 'La subida de fotos aún no está habilitada: la publicación se guarda con una imagen genérica.'
+                  ? 'La foto se sube al servidor al guardar. Si no se puede subir, se guarda con una imagen genérica.'
                   : 'La foto se conserva en el almacenamiento privado de la aplicación.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
