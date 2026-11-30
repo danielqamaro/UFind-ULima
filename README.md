@@ -9,17 +9,17 @@
 ![MVVM](https://img.shields.io/badge/Arquitectura-MVVM-F36F21?style=for-the-badge)
 ![Estado](https://img.shields.io/badge/Estado-Prototipo%20acad%C3%A9mico-4A5568?style=for-the-badge)
 
-### 🔎 Encuentra lo que perdiste. Ayuda a que otros recuperen lo suyo.
+### Encuentra lo que perdiste. Ayuda a que otros recuperen lo suyo.
 
 **UFind** es una aplicación móvil académica diseñada para facilitar la consulta, localización y recuperación de objetos encontrados dentro de la **Universidad de Lima**.
 
-[Descripción](#-descripción-de-la-aplicación) · [Funcionalidades](#-funcionalidades) · [Pantallas](#-pantallas) · [Navegación](#-flujo-de-navegación) · [Tecnologías](#-tecnologías-utilizadas) · [Ejecutar](#-cómo-ejecutar-el-proyecto)
+[Descripción](#descripción-de-la-aplicación) · [Funcionalidades](#funcionalidades) · [Pantallas](#pantallas) · [Navegación](#flujo-de-navegación) · [Tecnologías](#tecnologías-utilizadas) · [Ejecutar](#cómo-ejecutar-el-proyecto)
 
 </div>
 
 ---
 
-## 📌 Descripción de la aplicación
+## Descripción de la aplicación
 
 ### Descripción general
 
@@ -33,13 +33,13 @@
 | **Público objetivo** | Estudiantes y personal administrativo de la universidad |
 | **Modalidad actual** | Sesiones reales con Firebase y modo de demostración con datos locales |
 
-### 🎯 Problema que busca resolver
+### Problema que busca resolver
 
 Cuando una persona pierde un objeto dentro del campus, puede no saber si alguien lo encontró, dónde fue localizado o a quién acudir. Una consulta dispersa dificulta relacionar al propietario con los objetos recuperados.
 
 **UFind propone un punto de consulta centralizado**: los objetos publicados pueden encontrarse por nombre, categoría, fecha y pabellón; después, el estudiante puede revisar la información y enviar una solicitud de recuperación.
 
-### 👥 Público objetivo
+### Público objetivo
 
 - **Estudiantes:** consultan objetos encontrados, revisan su ubicación aproximada, gestionan su perfil y envían solicitudes.
 - **Personal administrativo:** registra objetos, actualiza publicaciones y revisa solicitudes de recuperación.
@@ -49,42 +49,42 @@ Cuando una persona pierde un objeto dentro del campus, puede no saber si alguien
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🎓 Módulo estudiante
+### Módulo estudiante
 
-- ✅ Bienvenida, registro e inicio de sesión con correo institucional; también hay acceso demo para desarrollo.
-- ✅ Consulta y edición del perfil propio.
-- ✅ Consulta de objetos encontrados.
-- ✅ Búsqueda por texto, categorías y fechas.
-- ✅ Visualización de fotografías y detalles de objetos.
-- ✅ Consulta del mapa del campus agrupado por edificios.
-- ✅ Lista de objetos al seleccionar un edificio.
-- ✅ Envío y seguimiento de solicitudes de recuperación; notificaciones de su resolución.
-- ✅ Selección de tema claro, oscuro o del sistema.
+- Bienvenida, registro e inicio de sesión con correo institucional; también hay acceso demo para desarrollo.
+- Consulta y edición del perfil propio.
+- Consulta de objetos encontrados.
+- Búsqueda por texto, categorías y fechas.
+- Visualización de fotografías y detalles de objetos.
+- Consulta del mapa del campus agrupado por edificios.
+- Lista de objetos al seleccionar un edificio.
+- Envío y seguimiento de solicitudes de recuperación; notificaciones de su resolución.
+- Selección de tema claro, oscuro o del sistema.
 
 </td>
 <td width="50%" valign="top">
 
-### 🛠️ Módulo administración
+### Módulo administración
 
-- ✅ Panel con resumen de publicaciones por estado.
-- ✅ Registro de objetos con nombre, descripción, categoría y fecha.
-- ✅ Selección de edificio y ubicación del objeto en el campus.
-- ✅ Fotografías desde cámara o galería.
-- ✅ Edición y eliminación de publicaciones.
-- ✅ Actualización de estados de los objetos.
-- ✅ Revisión, aprobación y rechazo de solicitudes.
+- Panel con resumen de publicaciones por estado.
+- Registro de objetos con nombre, descripción, categoría y fecha.
+- Selección de edificio y ubicación del objeto en el campus.
+- Fotografías desde cámara o galería.
+- Edición y eliminación de publicaciones.
+- Actualización de estados de los objetos.
+- Revisión, aprobación y rechazo de solicitudes.
 
 </td>
 </tr>
 </table>
 
-### 🏗️ Arquitectura del proyecto
+### Arquitectura del proyecto
 
 ```text
 Interfaz / Views (Flutter)
@@ -110,7 +110,7 @@ lib/
 └── services/      # Firebase, persistencia local y fotografías
 ```
 
-## 📱 Pantallas
+## Pantallas
 
 Las pantallas usan datos remotos para las cuentas reales y datos locales para
 el modo demo. Las capturas disponibles provienen del emulador Android y no
@@ -142,7 +142,7 @@ muestran información personal.
 Las demás pantallas se describen en la tabla. Esta galería incluye únicamente
 las capturas disponibles y aptas para compartir.
 
-## 🧭 Flujo de navegación
+## Flujo de navegación
 
 ```mermaid
 flowchart TD
@@ -175,7 +175,7 @@ Las rutas protegidas envían al estudiante a `/inicio` y al administrador a
 solicitudes se consultan en Firestore; en el modo demo se usan los
 repositorios locales.
 
-## 🧰 Tecnologías utilizadas
+## Tecnologías utilizadas
 
 | Tecnología o servicio | Uso en el proyecto |
 |:--|:--|
@@ -187,7 +187,7 @@ repositorios locales.
 | `image_picker` y `path_provider` | Selección de fotografías y manejo de archivos locales. |
 | Firebase Storage | Dependencia presente para compatibilidad con rutas `gs://`; el flujo actual de fotos pequeñas usa Firestore. |
 
-## 🚀 Cómo ejecutar el proyecto
+## Cómo ejecutar el proyecto
 
 1. Abrir la carpeta raíz del repositorio en Android Studio.
 2. Conectar un dispositivo Android o iniciar un emulador.
@@ -206,7 +206,7 @@ usar una cuenta real con acceso a Firestore.
 
 <div align="center">
 
-### 🧡 UFind
+### UFind
 
 **Una forma más organizada de conectar objetos encontrados con sus propietarios.**
 
