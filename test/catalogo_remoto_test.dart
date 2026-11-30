@@ -48,7 +48,13 @@ void main() {
     final catalogo = CatalogoRemotoViewModel(repo);
     addTearDown(catalogo.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: CatalogoRemoto(viewModel: catalogo)),
+      MaterialApp(
+        home: CatalogoRemoto(
+          viewModel: catalogo,
+          detalleBuilder: (objeto) =>
+              Scaffold(body: Text('Solicitud para ${objeto.nombre}')),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Llaves'), findsWidgets);
@@ -57,6 +63,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mochila azul'), findsOneWidget);
     expect(find.byType(ObjetoCardContenido), findsOneWidget);
+    await tester.ensureVisible(find.text('Ver detalle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver detalle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Solicitud para Mochila azul'), findsOneWidget);
   });
 
   testWidgets('muestra error de lectura remota', (tester) async {
@@ -64,7 +75,12 @@ void main() {
     final catalogo = CatalogoRemotoViewModel(repo);
     addTearDown(catalogo.dispose);
     await tester.pumpWidget(
-      MaterialApp(home: CatalogoRemoto(viewModel: catalogo)),
+      MaterialApp(
+        home: CatalogoRemoto(
+          viewModel: catalogo,
+          detalleBuilder: (objeto) => Scaffold(body: Text(objeto.nombre)),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(

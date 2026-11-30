@@ -7,6 +7,7 @@ import 'package:ufind/views/alumno/alumno_perfil.dart';
 import 'package:ufind/views/alumno/alumno_solicitudes.dart';
 import 'package:ufind/views/alumno/lista_objetos.dart';
 import 'package:ufind/views/alumno/catalogo_remoto.dart';
+import 'package:ufind/views/alumno/detalle_objeto.dart';
 import 'package:ufind/repositories/firestore/repositorios_firestore.dart';
 import 'package:ufind/services/firestore/firestore_base.dart';
 import 'package:ufind/viewmodels/catalogo_remoto_viewmodel.dart';
@@ -75,7 +76,13 @@ class _AlumnoInicioState extends State<AlumnoInicio> {
         dependencias: widget.dependencias,
       ),
       if (widget.dependencias.sesion.accesoReal)
-        CatalogoRemoto(viewModel: _catalogo!)
+        CatalogoRemoto(
+          viewModel: _catalogo!,
+          detalleBuilder: (objeto) => DetalleObjetoScreen.remoto(
+            publicacion: objeto,
+            dependencias: widget.dependencias,
+          ),
+        )
       else
         ListaObjetosScreen(
           viewModel: widget.viewModel,

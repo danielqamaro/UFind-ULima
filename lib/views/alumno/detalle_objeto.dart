@@ -220,10 +220,6 @@ class DetalleObjetoScreen extends StatelessWidget {
                 ),
               ),
             if (permitirReclamo) const SizedBox(height: 12),
-            if (publicacionRemota != null)
-              const Text(
-                'Los reclamos de publicaciones remotas aún no están habilitados desde el mapa.',
-              ),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
                 context: context,
