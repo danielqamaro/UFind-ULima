@@ -63,8 +63,9 @@ class AppDependencies {
     );
   }
 
-  // Se llama solamente después de validar una sesión real.
   void activarFirebase() {
+    if (!sesion.accesoReal) return;
+
     publicaciones.conectarRemoto(
       FirebasePublicacionesRepository(FirestoreBase()),
     );
