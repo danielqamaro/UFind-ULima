@@ -4,6 +4,7 @@ import 'package:ufind/models/firestore/modelos_firestore.dart';
 import 'package:ufind/repositories/firestore/contratos_firestore.dart';
 import 'package:ufind/viewmodels/catalogo_remoto_viewmodel.dart';
 import 'package:ufind/views/alumno/catalogo_remoto.dart';
+import 'package:ufind/views/widgets/objeto_card.dart';
 
 class _RepositorioFalso implements PublicacionesRemotas {
   _RepositorioFalso(this.datos);
@@ -50,12 +51,12 @@ void main() {
       MaterialApp(home: CatalogoRemoto(viewModel: catalogo)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Mochila azul'), findsOneWidget);
     expect(find.text('Llaves'), findsWidgets);
+    expect(find.byType(ObjetoCardContenido), findsWidgets);
     await tester.enterText(find.byType(TextField), 'mochila');
     await tester.pumpAndSettle();
     expect(find.text('Mochila azul'), findsOneWidget);
-    expect(find.text('Llaves'), findsNothing);
+    expect(find.byType(ObjetoCardContenido), findsOneWidget);
   });
 
   testWidgets('muestra error de lectura remota', (tester) async {

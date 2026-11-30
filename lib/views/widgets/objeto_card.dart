@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:ufind/models/objeto_publicacion.dart';
+
 import 'foto_objeto.dart';
 import 'etiqueta_estado.dart';
 
@@ -8,6 +9,42 @@ class ObjetoCard extends StatelessWidget {
   final ObjetoPublicacion objeto;
   final VoidCallback onTap;
   const ObjetoCard({super.key, required this.objeto, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => ObjetoCardContenido(
+    nombre: objeto.nombre,
+    categoria: objeto.categoria,
+    descripcion: objeto.descripcion,
+    ubicacion: objeto.ubicacion,
+    fecha: objeto.fecha,
+    fotografia: objeto.fotografia,
+    estado: objeto.estado,
+    onTap: onTap,
+  );
+}
+
+/// Presentación compartida sin convertir los IDs remotos en IDs locales.
+class ObjetoCardContenido extends StatelessWidget {
+  const ObjetoCardContenido({
+    super.key,
+    required this.nombre,
+    required this.categoria,
+    required this.descripcion,
+    required this.ubicacion,
+    required this.fecha,
+    required this.fotografia,
+    required this.estado,
+    required this.onTap,
+  });
+
+  final String nombre,
+      categoria,
+      descripcion,
+      ubicacion,
+      fecha,
+      fotografia,
+      estado;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +70,7 @@ class ObjetoCard extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(22),
               ),
-              child: FotoObjeto(ruta: objeto.fotografia, alto: 225),
+              child: FotoObjeto(ruta: fotografia, alto: 225),
             ),
             Padding(
               padding: const EdgeInsets.all(18),
@@ -45,7 +82,7 @@ class ObjetoCard extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       Chip(
-                        label: Text(objeto.categoria),
+                        label: Text(categoria),
                         backgroundColor: oscuro
                             ? const Color(0xFF422B20)
                             : const Color(0xFFFFF0E5),
@@ -63,12 +100,12 @@ class ObjetoCard extends StatelessWidget {
                                   : const Color(0xFF963F0C),
                             ),
                       ),
-                      EtiquetaEstado(estado: objeto.estado),
+                      EtiquetaEstado(estado: estado),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    objeto.nombre,
+                    nombre,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontSize: 25,
                       fontWeight: FontWeight.w900,
@@ -77,7 +114,7 @@ class ObjetoCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 9),
                   Text(
-                    objeto.descripcion,
+                    descripcion,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyLarge,
@@ -89,7 +126,7 @@ class ObjetoCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          objeto.ubicacion,
+                          ubicacion,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
@@ -102,7 +139,7 @@ class ObjetoCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          objeto.fecha,
+                          fecha,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
