@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:ufind/models/firestore/modelos_firestore.dart';
 import 'package:ufind/viewmodels/catalogo_remoto_viewmodel.dart';
 import 'package:ufind/views/widgets/categoria_item.dart';
-import 'package:ufind/views/widgets/etiqueta_estado.dart';
-import 'package:ufind/views/widgets/foto_objeto.dart';
 import 'package:ufind/views/widgets/objeto_card.dart';
 
 /// Catálogo real: conserva los IDs String de Firestore fuera del modo demo.
@@ -12,10 +10,12 @@ class CatalogoRemoto extends StatefulWidget {
     super.key,
     this.soloRecientes = false,
     required this.viewModel,
+    required this.detalleBuilder,
   });
 
   final bool soloRecientes;
   final CatalogoRemotoViewModel viewModel;
+  final Widget Function(PublicacionFirestore) detalleBuilder;
 
   @override
   State<CatalogoRemoto> createState() => _CatalogoRemotoState();
@@ -80,7 +80,7 @@ class _CatalogoRemotoState extends State<CatalogoRemoto> {
     estado: objeto.estado,
     onTap: () => Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => _DetalleRemoto(objeto: objeto)),
+      MaterialPageRoute(builder: (_) => widget.detalleBuilder(objeto)),
     ),
   );
 
@@ -240,122 +240,4 @@ class _CatalogoRemotoState extends State<CatalogoRemoto> {
       ),
     );
   }
-}
-
-class _DetalleRemoto extends StatelessWidget {
-  const _DetalleRemoto({required this.objeto});
-  final PublicacionFirestore objeto;
-
-  Widget _dato(
-    BuildContext context,
-    IconData icono,
-    String titulo,
-    String valor,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icono, color: Theme.of(context).colorScheme.primary, size: 26),
-        const SizedBox(width: 13),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                titulo,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(valor, style: Theme.of(context).textTheme.titleMedium),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Detalle del objeto')),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          FotoObjeto(ruta: objeto.fotografia, alto: 290),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              Chip(
-                avatar: const Icon(Icons.category_outlined, size: 20),
-                label: Text(objeto.categoria),
-              ),
-              EtiquetaEstado(estado: objeto.estado),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            objeto.nombre,
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 14),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(17),
-              child: Column(
-                children: [
-                  _dato(
-                    context,
-                    Icons.description_outlined,
-                    'Descripción',
-                    objeto.descripcion,
-                  ),
-                  _dato(
-                    context,
-                    Icons.calendar_today_outlined,
-                    'Fecha',
-                    '${objeto.fecha.day.toString().padLeft(2, '0')}/'
-                        '${objeto.fecha.month.toString().padLeft(2, '0')}/${objeto.fecha.year}',
-                  ),
-                  _dato(
-                    context,
-                    Icons.location_on_outlined,
-                    'Ubicación',
-                    objeto.ubicacion,
-                  ),
-                  if (objeto.edificio.isNotEmpty)
-                    _dato(
-                      context,
-                      Icons.apartment_outlined,
-                      'Edificio',
-                      objeto.edificio,
-                    ),
-                  if (objeto.piso.isNotEmpty)
-                    _dato(context, Icons.layers_outlined, 'Zona', objeto.piso),
-                  if (objeto.referencia.isNotEmpty)
-                    _dato(
-                      context,
-                      Icons.near_me_outlined,
-                      'Referencia',
-                      objeto.referencia,
-                    ),
-                  if (objeto.usuario.isNotEmpty)
-                    _dato(
-                      context,
-                      Icons.person_outline,
-                      'Publicado por',
-                      objeto.usuario,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

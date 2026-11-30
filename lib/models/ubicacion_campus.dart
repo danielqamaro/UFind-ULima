@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 class UbicacionCampus {
   final String id, nombre;
   final double? latitud, longitud;
@@ -16,6 +18,7 @@ class UbicacionCampus {
       longitud = null;
 
   bool get verificada => latitud != null && longitud != null;
+  LatLng? get punto => verificada ? LatLng(latitud!, longitud!) : null;
   String get nombreCorto => id == 'BIBLIOTECA'
       ? 'Bibl.'
       : id == 'PARQUE_CRUZ_DEL_SUR'
@@ -77,7 +80,7 @@ const ubicacionesCampus = [
     -76.97196,
     alias: ['Pabellón LL'],
   ),
-  UbicacionCampus.pendiente('F1', 'Edificio F1'),
+  UbicacionCampus('F1', 'Edificio F1', -12.084290, -76.971231),
   UbicacionCampus(
     'F2',
     'Edificio F2',
@@ -198,6 +201,28 @@ const ubicacionesCampus = [
 
 List<UbicacionCampus> obtenerUbicacionesVerificadas() =>
     ubicacionesCampus.where((u) => u.verificada).toList();
+
+// Zonas de registro alrededor de las referencias de edificios. El catálogo
+// no contiene un perímetro topográfico ni delimita las calles del campus.
+const radioRegistroCampusMetros = 12.0;
+
+final edificiosParaRegistro = List<UbicacionCampus>.unmodifiable(
+  ubicacionesCampus.where((u) => u.verificada && u.id != 'PARQUE_CRUZ_DEL_SUR'),
+);
+
+bool puntoValidoParaRegistro(LatLng punto) {
+  final lat = punto.latitude;
+  final lng = punto.longitude;
+  if (!lat.isFinite || !lng.isFinite || lat.abs() > 90 || lng.abs() > 180) {
+    return false;
+  }
+  const distancia = Distance(roundResult: false);
+  return edificiosParaRegistro.any(
+    (edificio) =>
+        distancia.as(LengthUnit.Meter, edificio.punto!, punto) <=
+        radioRegistroCampusMetros,
+  );
+}
 
 UbicacionCampus? buscarUbicacionPorId(String id) {
   for (final ubicacion in ubicacionesCampus) {

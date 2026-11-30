@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:ufind/models/objeto_publicacion.dart';
 import 'package:ufind/models/publicacion_mapa.dart';
 import 'package:ufind/views/widgets/mapa_base.dart';
@@ -13,6 +12,10 @@ class MapaDetalleScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ubicacion = publicacion.ubicacionCampus;
+    final punto = ubicacion?.verificada == true
+        ? publicacion.puntoRegistrado
+        : null;
+    final centro = punto ?? ubicacion?.punto;
     return Scaffold(
       appBar: AppBar(title: const Text('Ubicación del objeto')),
       body: SafeArea(
@@ -49,15 +52,13 @@ class MapaDetalleScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (ubicacion?.verificada == true)
+            if (centro != null)
               Expanded(
                 child: MapaBase(
-                  centroInicial: LatLng(
-                    ubicacion!.latitud!,
-                    ubicacion.longitud!,
-                  ),
+                  centroInicial: centro,
                   zoomInicial: 19,
-                  ubicacionSeleccionadaId: ubicacion.id,
+                  ubicacionSeleccionadaId: ubicacion?.id,
+                  puntoSeleccionado: punto,
                 ),
               ),
           ],

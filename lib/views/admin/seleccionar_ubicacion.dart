@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:ufind/models/ubicacion_campus.dart';
 import 'package:ufind/views/widgets/mapa_base.dart';
-import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
 
 class SeleccionarUbicacionScreen extends StatefulWidget {
-  final PublicacionesViewModel viewModel;
+  final UbicacionCampus? edificio;
   final LatLng? ubicacionInicial;
 
   const SeleccionarUbicacionScreen({
     super.key,
-    required this.viewModel,
+    this.edificio,
     this.ubicacionInicial,
   });
 
@@ -25,7 +25,26 @@ class _SeleccionarUbicacionScreenState
   @override
   void initState() {
     super.initState();
-    _ubicacionSeleccionada = widget.ubicacionInicial;
+    final punto = widget.ubicacionInicial;
+    if (punto != null && puntoValidoParaRegistro(punto)) {
+      _ubicacionSeleccionada = punto;
+    }
+  }
+
+  void _seleccionarPunto(LatLng punto) {
+    final mensajes = ScaffoldMessenger.of(context);
+    mensajes.hideCurrentSnackBar();
+    if (!puntoValidoParaRegistro(punto)) {
+      mensajes.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Elige un punto dentro de una zona marcada del campus.',
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() => _ubicacionSeleccionada = punto);
   }
 
   @override
@@ -38,21 +57,25 @@ class _SeleccionarUbicacionScreenState
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             color: const Color(0xFF202328),
-            child: const Text(
-              'Toca un punto del mapa para indicar dónde se encontró el objeto.',
+            child: Text(
+              widget.edificio == null
+                  ? 'Toca una zona marcada para indicar dónde se encontró el objeto.'
+                  : '${widget.edificio!.nombre} seleccionado. Toca una zona marcada para precisar la ubicación.',
               textAlign: TextAlign.center,
             ),
           ),
           Expanded(
             child: MapaBase(
-              objetos: widget.viewModel.obtenerPublicaciones(),
-              centroInicial: widget.ubicacionInicial ?? MapaBase.centroUlima,
+              centroInicial:
+                  _ubicacionSeleccionada ??
+                  widget.edificio?.punto ??
+                  MapaBase.centroUlima,
+              zoomInicial: widget.edificio == null ? 17 : 19,
               puntoSeleccionado: _ubicacionSeleccionada,
-              onMapaTap: (punto) {
-                setState(() {
-                  _ubicacionSeleccionada = punto;
-                });
-              },
+              ubicacionSeleccionadaId: widget.edificio?.id,
+              mostrarZonasRegistro: true,
+              onMapaTap: _seleccionarPunto,
+              onUbicacionTap: (edificio) => _seleccionarPunto(edificio.punto!),
             ),
           ),
           Container(

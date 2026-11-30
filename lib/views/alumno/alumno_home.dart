@@ -108,7 +108,14 @@ class AlumnoHome extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             if (sesion.accesoReal)
-              CatalogoRemoto(soloRecientes: true, viewModel: catalogo!)
+              CatalogoRemoto(
+                soloRecientes: true,
+                viewModel: catalogo!,
+                detalleBuilder: (objeto) => DetalleObjetoScreen.remoto(
+                  publicacion: objeto,
+                  dependencias: dependencias,
+                ),
+              )
             else
               ListenableBuilder(
                 listenable: viewModel,
