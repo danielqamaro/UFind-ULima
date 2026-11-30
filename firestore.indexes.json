@@ -1,4 +1,8 @@
 {
   "indexes": [],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {"collectionGroup": "fotos_publicaciones", "fieldPath": "datos", "indexes": []},
+    {"collectionGroup": "fotos_perfiles", "fieldPath": "datos", "indexes": []},
+    {"collectionGroup": "fotos_evidencias", "fieldPath": "datos", "indexes": []}
+  ]
 }

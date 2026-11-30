@@ -8,6 +8,8 @@ import 'package:ufind/repositories/firestore/contratos_firestore.dart';
 import 'session_controller.dart';
 import 'usuarios_viewmodel.dart';
 
+import 'package:ufind/services/fotos_remotas_service.dart';
+
 /// Edición del titular. No crea perfiles ni cambia identidad o permisos.
 class PerfilViewModel extends ChangeNotifier {
   final SessionController sesion;
@@ -128,11 +130,8 @@ class PerfilViewModel extends ChangeNotifier {
       return false;
     }
     final anterior = perfil!;
-    // Una selección local es solo previsualización en una sesión real.
-    final fotoGuardada = esDemo
+    final fotoGuardada = esDemo || foto.startsWith('file:')
         ? foto
-        : foto.startsWith('file:')
-        ? _referenciaRemota(anterior.foto)
         : _referenciaRemota(foto);
     guardando = true;
     error = null;
@@ -159,7 +158,9 @@ class PerfilViewModel extends ChangeNotifier {
           nombre: n,
           carrera: c,
           telefono: t,
-          foto: fotoGuardada,
+          foto: fotoGuardada.startsWith('file:')
+              ? FotosRemotasService.referencia('fotos_perfiles', _uid!)
+              : fotoGuardada,
         );
       }
       if (!sesionVigente) return false;
@@ -182,6 +183,7 @@ class PerfilViewModel extends ChangeNotifier {
   }
 
   String _referenciaRemota(String foto) {
+    if (FotosRemotasService.esReferencia(foto)) return foto;
     final uri = Uri.tryParse(foto);
     return foto.length <= 2048 &&
             uri != null &&

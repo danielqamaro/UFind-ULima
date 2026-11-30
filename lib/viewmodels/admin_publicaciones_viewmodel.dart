@@ -116,6 +116,7 @@ class AdminPublicacionesViewModel extends ChangeNotifier {
 
   /// Traduce errores de Firebase a mensajes para el usuario.
   static String mensajeError(Object e) {
+    if (e is ArgumentError) return '${e.message}';
     if (e is FirebaseException) {
       switch (e.code) {
         case 'permission-denied':

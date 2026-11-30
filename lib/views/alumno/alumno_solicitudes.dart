@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ufind/views/widgets/solicitudes_remotas_lista.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/solicitud_recuperacion.dart';
@@ -17,6 +18,15 @@ class AlumnoSolicitudes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (dependencias.sesion.accesoReal) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Mis solicitudes'),
+          actions: [CampanaNotificaciones(dependencias: dependencias)],
+        ),
+        body: SolicitudesRemotasLista(dependencias: dependencias),
+      );
+    }
     final servicios = dependencias;
     return Scaffold(
       appBar: AppBar(
