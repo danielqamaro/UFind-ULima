@@ -7,6 +7,7 @@ import 'package:ufind/views/widgets/foto_objeto.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/firestore/modelos_firestore.dart';
+import 'package:ufind/models/ubicacion_campus.dart';
 import 'package:ufind/views/admin/seleccionar_ubicacion.dart';
 import 'package:ufind/viewmodels/admin_publicaciones_viewmodel.dart';
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
@@ -33,7 +34,6 @@ class _FormularioPublicacionScreenState
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
   final TextEditingController _fechaController = TextEditingController();
-  final TextEditingController _edificioController = TextEditingController();
   final TextEditingController _pisoController = TextEditingController();
   final TextEditingController _referenciaController = TextEditingController();
   String _foto = '';
@@ -52,24 +52,12 @@ class _FormularioPublicacionScreenState
 
   String _categoria = 'Tecnología';
   String _mensajeError = '';
+  UbicacionCampus? _edificio;
   LatLng? _ubicacionMapa;
 
   bool get _esEdicion => widget.objeto != null;
 
   bool get _sesionReal => widget.dependencias.sesion.accesoReal;
-
-  // Coordenadas numéricas y dentro de rango, igual que exigen las reglas.
-  bool _coordenadasValidas(LatLng punto) {
-    final lat = punto.latitude;
-    final lng = punto.longitude;
-    return lat.isFinite &&
-        lng.isFinite &&
-        lat >= -90 &&
-        lat <= 90 &&
-        lng >= -180 &&
-        lng <= 180 &&
-        !(lat == 0 && lng == 0);
-  }
 
   String _formatearFecha(DateTime fecha) =>
       '${fecha.day.toString().padLeft(2, '0')}/'
@@ -84,12 +72,14 @@ class _FormularioPublicacionScreenState
       _fecha = objeto.fecha;
       _nombreController.text = objeto.nombre;
       _descripcionController.text = objeto.descripcion;
-      _edificioController.text = objeto.edificio;
+      final edificio = buscarUbicacion(objeto.edificio);
+      if (edificiosParaRegistro.contains(edificio)) _edificio = edificio;
       _pisoController.text = objeto.piso;
       _referenciaController.text = objeto.referencia;
       _foto = objeto.fotografia;
       _categoria = objeto.categoria;
-      _ubicacionMapa = LatLng(objeto.latitud, objeto.longitud);
+      final punto = LatLng(objeto.latitud, objeto.longitud);
+      if (puntoValidoParaRegistro(punto)) _ubicacionMapa = punto;
     }
     _fechaController.text = _formatearFecha(_fecha);
   }
@@ -99,7 +89,6 @@ class _FormularioPublicacionScreenState
     _nombreController.dispose();
     _descripcionController.dispose();
     _fechaController.dispose();
-    _edificioController.dispose();
     _pisoController.dispose();
     _referenciaController.dispose();
 
@@ -150,7 +139,7 @@ class _FormularioPublicacionScreenState
       context,
       MaterialPageRoute(
         builder: (context) => SeleccionarUbicacionScreen(
-          viewModel: widget.dependencias.publicaciones,
+          edificio: _edificio,
           ubicacionInicial: _ubicacionMapa,
         ),
       ),
@@ -206,7 +195,7 @@ class _FormularioPublicacionScreenState
     return _nombreController.text.trim().isNotEmpty &&
         _descripcionController.text.trim().isNotEmpty &&
         _fechaController.text.trim().isNotEmpty &&
-        _edificioController.text.trim().isNotEmpty &&
+        _edificio != null &&
         _pisoController.text.trim().isNotEmpty &&
         _referenciaController.text.trim().isNotEmpty &&
         _ubicacionMapa != null;
@@ -220,9 +209,9 @@ class _FormularioPublicacionScreenState
       return;
     }
 
-    if (!_coordenadasValidas(_ubicacionMapa!)) {
+    if (!puntoValidoParaRegistro(_ubicacionMapa!)) {
       setState(() {
-        _mensajeError = 'La ubicación seleccionada no es válida. Elige otro punto en el mapa.';
+        _mensajeError = 'Elige un punto dentro de una zona marcada del campus.';
       });
       return;
     }
@@ -261,7 +250,7 @@ class _FormularioPublicacionScreenState
 
   Future<void> _enviar() async {
     final punto = _ubicacionMapa!;
-    final edificio = _edificioController.text.trim();
+    final edificio = _edificio!.nombre;
     final piso = _pisoController.text.trim();
     final anterior = widget.objeto;
 
@@ -376,11 +365,31 @@ class _FormularioPublicacionScreenState
             ),
             const SizedBox(height: 18),
             _etiqueta('Edificio *'),
-            TextField(
-              controller: _edificioController,
-              decoration: const InputDecoration(
-                hintText: 'Ejemplo: Biblioteca',
+            DropdownButtonFormField<UbicacionCampus>(
+              initialValue: _edificio,
+              isExpanded: true,
+              hint: const Text('Selecciona un edificio'),
+              decoration: InputDecoration(
+                helperText: _esEdicion && _edificio == null
+                    ? 'Edificio anterior: ${widget.objeto!.edificio}'
+                    : null,
               ),
+              items: [
+                for (final edificio in edificiosParaRegistro)
+                  DropdownMenuItem(
+                    value: edificio,
+                    child: Text(edificio.nombre),
+                  ),
+              ],
+              onChanged: _guardando
+                  ? null
+                  : (edificio) {
+                      if (edificio == _edificio) return;
+                      setState(() {
+                        if (_edificio != null) _ubicacionMapa = null;
+                        _edificio = edificio;
+                      });
+                    },
             ),
             const SizedBox(height: 18),
             _etiqueta('Piso o zona *'),

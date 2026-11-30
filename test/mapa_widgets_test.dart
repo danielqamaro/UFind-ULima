@@ -1,15 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/ubicacion_campus.dart';
+import 'package:ufind/views/admin/seleccionar_ubicacion.dart';
 import 'package:ufind/views/alumno/mapa_campus.dart';
 import 'package:ufind/views/alumno/detalle_objeto.dart';
 import 'package:ufind/views/alumno/mapa_detalle.dart';
 import 'package:ufind/views/widgets/mapa_base.dart';
 
 void main() {
+  testWidgets('El selector destaca F1 y conserva un punto válido', (
+    tester,
+  ) async {
+    final edificio = buscarUbicacionPorId('F1')!;
+    const f1 = LatLng(-12.084290, -76.971231);
+    const puntoCercano = LatLng(-12.084245, -76.971231);
+    await tester.pumpWidget(
+      MaterialApp(home: SeleccionarUbicacionScreen(edificio: edificio)),
+    );
+
+    MapaBase mapa() => tester.widget<MapaBase>(find.byType(MapaBase));
+    expect(mapa().centroInicial, f1);
+    expect(mapa().ubicacionSeleccionadaId, 'F1');
+    expect(mapa().puntoSeleccionado, isNull);
+
+    mapa().onMapaTap!(puntoCercano);
+    await tester.pump();
+    expect(mapa().puntoSeleccionado, puntoCercano);
+
+    // Cerca del campus, pero fuera de las zonas de registro.
+    mapa().onMapaTap!(const LatLng(-12.08360, -76.971231));
+    await tester.pump();
+    expect(find.textContaining('Elige un punto dentro'), findsOneWidget);
+    expect(mapa().puntoSeleccionado, puntoCercano);
+  });
+
   testWidgets('Marcadores fijos abren panel reactivo y detalle existente', (
     tester,
   ) async {

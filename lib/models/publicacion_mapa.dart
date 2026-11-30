@@ -1,3 +1,5 @@
+import 'package:latlong2/latlong.dart';
+
 import 'objeto_publicacion.dart';
 import 'firestore/modelos_firestore.dart';
 import 'ubicacion_campus.dart';
@@ -22,6 +24,14 @@ class PublicacionMapa {
   String get ubicacion => remota?.ubicacion ?? local!.ubicacion;
   UbicacionCampus? get ubicacionCampus =>
       relacionarUbicacion(edificio: edificio, ubicacion: ubicacion);
+  LatLng? get puntoRegistrado {
+    final punto = LatLng(
+      remota?.latitud ?? local!.latitud,
+      remota?.longitud ?? local!.longitud,
+    );
+    return puntoValidoParaRegistro(punto) ? punto : null;
+  }
+
   String get piso => remota?.piso ?? local!.piso;
   String get referencia => remota?.referencia ?? local!.referencia;
   String get descripcion => remota?.descripcion ?? local!.descripcion;

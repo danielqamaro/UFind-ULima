@@ -10,6 +10,7 @@ class MapaBase extends StatelessWidget {
   final double zoomInicial;
   final LatLng? puntoSeleccionado;
   final String? ubicacionSeleccionadaId;
+  final bool mostrarZonasRegistro;
   final void Function(UbicacionCampus)? onUbicacionTap;
   final void Function(LatLng)? onMapaTap;
   final MapController? mapController;
@@ -22,6 +23,7 @@ class MapaBase extends StatelessWidget {
     this.zoomInicial = 17,
     this.puntoSeleccionado,
     this.ubicacionSeleccionadaId,
+    this.mostrarZonasRegistro = false,
     this.onUbicacionTap,
     this.onMapaTap,
     this.mapController,
@@ -32,7 +34,7 @@ class MapaBase extends StatelessWidget {
     final marcadores = obtenerUbicacionesVerificadas().map((ubicacion) {
       final seleccionada = ubicacion.id == ubicacionSeleccionadaId;
       return Marker(
-        point: LatLng(ubicacion.latitud!, ubicacion.longitud!),
+        point: ubicacion.punto!,
         width: ubicacion.nombreCorto.length > 3 ? 60 : 44,
         height: 48,
         child: Semantics(
@@ -112,6 +114,22 @@ class MapaBase extends StatelessWidget {
           userAgentPackageName: 'pe.edu.ulima.lostfound',
           maxNativeZoom: 19,
         ),
+        if (mostrarZonasRegistro)
+          IgnorePointer(
+            child: CircleLayer(
+              circles: [
+                for (final edificio in edificiosParaRegistro)
+                  CircleMarker(
+                    point: edificio.punto!,
+                    radius: radioRegistroCampusMetros,
+                    useRadiusInMeter: true,
+                    color: const Color(0x33F36F21),
+                    borderColor: const Color(0xFFF36F21),
+                    borderStrokeWidth: 1,
+                  ),
+              ],
+            ),
+          ),
         MarkerLayer(markers: marcadores),
         Align(
           alignment: Alignment.centerRight,

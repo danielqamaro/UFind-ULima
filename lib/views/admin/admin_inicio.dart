@@ -5,7 +5,6 @@ import 'package:ufind/views/admin/gestion_solicitudes.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 
-import 'package:ufind/views/temporal/proximamente_screen.dart';
 import 'package:ufind/viewmodels/publicaciones_viewmodel.dart';
 import 'package:ufind/viewmodels/admin_publicaciones_viewmodel.dart';
 import 'package:ufind/repositories/demo_publicaciones_admin_repository.dart';
@@ -236,19 +235,6 @@ class _AdminInicioState extends State<AdminInicio> {
                       controlador.modo == ThemeMode.dark
                           ? ThemeMode.light
                           : ThemeMode.dark,
-                    );
-                  },
-                ),
-                _opcion(
-                  icono: Icons.map_outlined,
-                  titulo: 'Revisar ubicaciones',
-                  subtitulo: 'Visualizar todos los objetos en el campus',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const ProximamenteScreen(titulo: 'Mapa del campus', descripcion: 'Aquí podrás consultar las ubicaciones de los objetos.'),
-                      ),
                     );
                   },
                 ),

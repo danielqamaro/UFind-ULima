@@ -58,11 +58,11 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
     super.dispose();
   }
 
-  Future<void> _elegirImagen([ImageSource origen = ImageSource.gallery]) async {
+  Future<void> _elegirImagen() async {
     setState(() => _seleccionando = true);
     try {
       final imagen = await _selector.pickImage(
-        source: origen,
+        source: ImageSource.gallery,
         maxWidth: 1600,
         imageQuality: 80,
       );
@@ -227,18 +227,11 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
                   icon: const Icon(Icons.add_photo_alternate_outlined),
                   label: Text(
                     imagen == null
-                        ? 'Adjuntar imagen (opcional)'
-                        : 'Cambiar imagen',
+                        ? 'Adjuntar desde galería (opcional)'
+                        : 'Cambiar imagen de galería',
                   ),
                 ),
                 const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: ocupado
-                      ? null
-                      : () => _elegirImagen(ImageSource.camera),
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: const Text('Tomar foto de evidencia'),
-                ),
                 FilledButton.icon(
                   onPressed: ocupado ? null : _enviar,
                   icon: const Icon(Icons.send_outlined),

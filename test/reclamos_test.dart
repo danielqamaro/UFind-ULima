@@ -43,6 +43,12 @@ void main() {
       await tester.tap(reclamar);
       await tester.pumpAndSettle();
 
+      expect(
+        find.text('Adjuntar desde galería (opcional)', skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.camera_alt_outlined), findsNothing);
+
       final descripcion = find.widgetWithText(
         TextFormField,
         'Prueba de propiedad',
