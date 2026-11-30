@@ -130,7 +130,10 @@ void main() {
       expect(repo.almacenado!.id, 'uid-a');
       expect(repo.almacenado!.correo, 'uid-a@aloe.ulima.edu.pe');
       expect(repo.almacenado!.rol, 'estudiante');
-      expect(repo.almacenado!.foto, 'https://example.com/avatar.png');
+      // La selección se entrega al repositorio para subirla; la sesión recibe
+      // la referencia remota determinista, nunca una ruta de otro dispositivo.
+      expect(repo.almacenado!.foto, 'file:/foto-local.jpg');
+      expect(sesion.visible!.foto, 'firestore://fotos_perfiles/uid-a');
       expect(sesion.visible!.nombre, 'Ana Pérez');
       expect(locales.buscarPorCorreo(sesion.correo!), isNull);
       modelo.cargar();

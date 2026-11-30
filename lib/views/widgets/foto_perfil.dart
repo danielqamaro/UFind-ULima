@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import 'foto_firestore.dart';
+
 class FotoPerfil extends StatelessWidget {
   const FotoPerfil({
     super.key,
@@ -31,9 +33,10 @@ class FotoPerfil extends StatelessWidget {
       child: SizedBox(
         width: radio * 2,
         height: radio * 2,
-        child:
-            ruta.startsWith('https://') &&
-                Uri.tryParse(ruta)?.host.isNotEmpty == true
+        child: ruta.startsWith('firestore://')
+            ? FotoFirestore(ruta: ruta, fallback: respaldo())
+            : ruta.startsWith('https://') &&
+                  Uri.tryParse(ruta)?.host.isNotEmpty == true
             ? Image.network(
                 ruta,
                 fit: BoxFit.cover,

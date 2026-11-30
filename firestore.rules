@@ -18,7 +18,40 @@ service cloud.firestore {
     function propio(uid) { return institucional() && request.auth.uid == uid; }
     function texto(v, maximo) { return v is string && v.size() <= maximo; }
     function foto(v) {
-      return texto(v, 2048) && (v == '' || v.matches('^https://.+$') || v.matches('^gs://.+$'));
+      return texto(v, 2048) && (v == '' || v.matches('^https://.+$') || v.matches('^gs://.+$')
+        || v.matches('^firestore://fotos_(publicaciones|perfiles|evidencias)/[^/]+$'));
+    }
+    function imagenValida(d) {
+      return d.keys().hasAll(['datos','tipo']) && d.keys().hasOnly(['datos','tipo'])
+        && d.datos is bytes && d.datos.size() > 0 && d.datos.size() <= 204800
+        && d.tipo == 'image/png';
+    }
+    // El documento padre y su imagen se escriben en el mismo lote/transacción.
+    match /fotos_publicaciones/{id} {
+      allow get: if miembro() && exists(objetoPath(id));
+      allow list: if false;
+      allow create, update: if admin() && imagenValida(request.resource.data)
+        && getAfter(objetoPath(id)).data.fotografia == 'firestore://fotos_publicaciones/' + id;
+      allow delete: if admin();
+    }
+    match /fotos_perfiles/{uid} {
+      allow get: if propio(uid);
+      allow list: if false;
+      allow create, update: if propio(uid) && imagenValida(request.resource.data)
+        && getAfter(perfilPath(uid)).data.foto == 'firestore://fotos_perfiles/' + uid;
+      allow delete: if propio(uid);
+    }
+    match /fotos_evidencias/{id} {
+      function solicitud() {
+        return /databases/$(database)/documents/solicitudes/$(id);
+      }
+      allow get: if admin() || (estudiante() && get(solicitud()).data.usuarioId == request.auth.uid);
+      allow list: if false;
+      allow create, update: if estudiante() && imagenValida(request.resource.data)
+        && getAfter(solicitud()).data.usuarioId == request.auth.uid
+        && getAfter(solicitud()).data.estado == 'Pendiente'
+        && getAfter(solicitud()).data.fotoEvidencia == 'firestore://fotos_evidencias/' + id;
+      allow delete: if false;
     }
     function perfilValido(d) {
       let campos = ['nombre','correo','carrera','telefono','foto','rol','fechaRegistro'];
@@ -100,8 +133,12 @@ service cloud.firestore {
             && getAfter(objetoPath(d.objetoId)).data.estado == 'Reclamado'));
     }
     match /solicitudes/{id} {
-      allow read: if admin() || (estudiante() && resource.data.usuarioId == request.auth.uid);
-      allow create: if estudiante() && nuevaSolicitud(request.resource.data);
+      allow get: if admin() || (estudiante() &&
+        ((id.split('__').size() == 2 && id.split('__')[0] == request.auth.uid)
+          || resource.data.usuarioId == request.auth.uid));
+      allow list: if admin() || (estudiante() && resource.data.usuarioId == request.auth.uid);
+      allow create: if estudiante() && nuevaSolicitud(request.resource.data)
+        && id == request.auth.uid + '__' + request.resource.data.objetoId;
       allow update: if (admin() && resolucionValida(request.resource.data))
         || (estudiante() && resource.data.usuarioId == request.auth.uid
           && resource.data.estado in ['Aprobada','Rechazada']

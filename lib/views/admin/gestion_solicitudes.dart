@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ufind/views/widgets/solicitudes_remotas_lista.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/solicitud_recuperacion.dart';
@@ -44,6 +45,12 @@ class GestionSolicitudesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (dependencias.sesion.accesoReal) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Solicitudes recibidas')),
+        body: SolicitudesRemotasLista(dependencias: dependencias, admin: true),
+      );
+    }
     final vm = dependencias.solicitudes;
     return Scaffold(
       appBar: AppBar(title: const Text('Solicitudes recibidas')),

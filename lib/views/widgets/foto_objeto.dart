@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'foto_storage.dart';
+import 'foto_firestore.dart';
 
 /// Presenta fotos de assets y fotos capturadas localmente de manera uniforme.
 class FotoObjeto extends StatelessWidget {
@@ -21,7 +22,13 @@ class FotoObjeto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget foto;
-    if (ruta.startsWith('https://')) {
+    if (ruta.startsWith('firestore://')) {
+      foto = FotoFirestore(
+        ruta: ruta,
+        fallback: _fallback(context),
+        fit: ajuste,
+      );
+    } else if (ruta.startsWith('https://')) {
       foto = Image.network(
         ruta,
         fit: ajuste,

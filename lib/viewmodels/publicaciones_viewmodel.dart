@@ -134,7 +134,9 @@ class PublicacionesViewModel extends ChangeNotifier {
 
     if (valor.startsWith('https://') ||
         valor.startsWith('http://') ||
-        valor.startsWith('gs://')) {
+        valor.startsWith('gs://') ||
+        valor.startsWith('firestore://') ||
+        valor.startsWith('file:')) {
       return valor;
     }
 

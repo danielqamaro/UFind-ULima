@@ -1,52 +1,72 @@
-import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 
-/// Devuelve rutas gs:// para que las descargas respeten las reglas de Storage.
+/// Imágenes pequeñas en Firestore; no necesita Storage ni facturación.
 class FotosRemotasService {
-  FotosRemotasService({FirebaseStorage? storage, FirebaseAuth? auth})
-    : _storage = storage ?? FirebaseStorage.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+  static const maxBytes = 200 * 1024;
+  static const prefijo = 'firestore://';
+  static bool esReferencia(String ruta) =>
+      RegExp(r'^firestore://fotos_(publicaciones|perfiles|evidencias)/[^/]+$')
+          .hasMatch(ruta);
+  static String referencia(String coleccion, String id) =>
+      '$prefijo$coleccion/$id';
 
-  final FirebaseStorage _storage;
-  final FirebaseAuth _auth;
-  static const int maxBytes = 5 * 1024 * 1024;
-
-  Future<String> subirPublicacion(XFile imagen) =>
-      _subir(imagen, 'publicaciones/${_uid()}');
-
-  Future<String> subirPerfil(XFile imagen) =>
-      _subir(imagen, 'perfiles/${_uid()}');
-
-  Future<String> subirEvidencia(XFile imagen) =>
-      _subir(imagen, 'evidencias/${_uid()}');
-
-  String _uid() {
-    final uid = _auth.currentUser?.uid;
-    if (uid == null) throw StateError('Inicia sesión para subir fotografías.');
-    return uid;
+  /// Recodifica el formato original a PNG y reduce hasta cumplir el límite.
+  /// No confía en la extensión del archivo ni almacena sus metadatos originales.
+  static Future<Uint8List> comprimir(Uint8List original) async {
+    if (original.isEmpty || original.length > 20 * 1024 * 1024) {
+      throw ArgumentError('La foto debe ocupar entre 1 byte y 20 MB.');
+    }
+    final buffer = await ui.ImmutableBuffer.fromUint8List(original);
+    ui.ImageDescriptor? descriptor;
+    try {
+      descriptor = await ui.ImageDescriptor.encoded(buffer);
+      var lado = 1024;
+      while (lado >= 64) {
+        final escala = math.min(
+          1.0,
+          lado / math.max(descriptor.width, descriptor.height),
+        );
+        final codec = await descriptor.instantiateCodec(
+          targetWidth: math.max(1, (descriptor.width * escala).round()),
+          targetHeight: math.max(1, (descriptor.height * escala).round()),
+        );
+        try {
+          final frame = await codec.getNextFrame();
+          try {
+            final datos = await frame.image.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            if (datos != null && datos.lengthInBytes <= maxBytes) {
+              return datos.buffer.asUint8List(
+                datos.offsetInBytes,
+                datos.lengthInBytes,
+              );
+            }
+          } finally {
+            frame.image.dispose();
+          }
+        } finally {
+          codec.dispose();
+        }
+        lado = (lado * 0.75).floor();
+      }
+      throw ArgumentError(
+        'No se pudo reducir la foto. Selecciona otra imagen.',
+      );
+    } finally {
+      descriptor?.dispose();
+      buffer.dispose();
+    }
   }
 
-  Future<String> _subir(XFile imagen, String carpeta) async {
-    final extension = imagen.name.toLowerCase().split('.').last;
-    const tipos = {
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'png': 'image/png',
-      'webp': 'image/webp',
-    };
-    final tipo = tipos[extension];
-    if (tipo == null) throw ArgumentError('Usa una imagen JPG, PNG o WebP.');
-    final archivo = File(imagen.path);
-    final tamano = await archivo.length();
-    if (tamano == 0 || tamano > maxBytes) {
-      throw ArgumentError('La imagen debe ocupar entre 1 byte y 5 MB.');
-    }
-    final nombre = '${DateTime.now().microsecondsSinceEpoch}.$extension';
-    final referencia = _storage.ref('$carpeta/$nombre');
-    await referencia.putFile(archivo, SettableMetadata(contentType: tipo));
-    return 'gs://${referencia.bucket}/${referencia.fullPath}';
+  static Future<Map<String, dynamic>?> preparar(String ruta) async {
+    if (!ruta.startsWith('file:')) return null;
+    final bytes = await comprimir(await XFile(ruta.substring(5)).readAsBytes());
+    return {'datos': Blob(bytes), 'tipo': 'image/png'};
   }
 }

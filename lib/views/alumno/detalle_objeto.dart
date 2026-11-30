@@ -29,9 +29,27 @@ class DetalleObjetoScreen extends StatelessWidget {
     required this.dependencias,
   }) : publicacionRemota = publicacion,
        objeto = null,
-       permitirReclamo = false;
+       permitirReclamo = true;
 
   Future<void> _solicitar(BuildContext context) async {
+    if (publicacionRemota != null) {
+      final correo = dependencias.sesion.correo;
+      if (correo == null || !dependencias.sesion.esEstudiante) return;
+      final enviado = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => FormularioReclamoScreen.remoto(
+            publicacion: publicacionRemota!,
+            dependencias: dependencias,
+            correo: correo,
+          ),
+        ),
+      );
+      if (enviado == true && context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Reclamo enviado.')));
+      }
+      return;
+    }
     final objeto = this.objeto;
     if (objeto == null) return;
     final scope = dependencias;

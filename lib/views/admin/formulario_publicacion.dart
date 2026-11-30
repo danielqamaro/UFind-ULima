@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import 'package:ufind/services/fotos_remotas_service.dart';
 import 'package:ufind/services/fotos_service.dart';
 import 'package:ufind/views/widgets/foto_objeto.dart';
 
@@ -58,30 +57,6 @@ class _FormularioPublicacionScreenState
   bool get _esEdicion => widget.objeto != null;
 
   bool get _sesionReal => widget.dependencias.sesion.accesoReal;
-
-  // En sesión real Firestore solo acepta fotos remotas (https:// o gs://).
-  // Una foto nueva se sube a Storage; si falla, se conserva la anterior o
-  // se guarda vacía (imagen genérica) para no perder la publicación.
-  Future<({String ruta, bool subida})> _prepararFoto() async {
-    if (!_sesionReal) return (ruta: _foto, subida: true);
-    if (_foto.startsWith('https://') || _foto.startsWith('gs://')) {
-      return (ruta: _foto, subida: true);
-    }
-    final anterior = widget.objeto?.fotografia ?? '';
-    final respaldo =
-        anterior.startsWith('https://') || anterior.startsWith('gs://')
-            ? anterior
-            : '';
-    if (!_foto.startsWith('file:')) return (ruta: respaldo, subida: true);
-    try {
-      final ruta = await FotosRemotasService()
-          .subirPublicacion(XFile(_foto.substring(5)))
-          .timeout(const Duration(seconds: 30));
-      return (ruta: ruta, subida: true);
-    } catch (_) {
-      return (ruta: respaldo, subida: false);
-    }
-  }
 
   // Coordenadas numéricas y dentro de rango, igual que exigen las reglas.
   bool _coordenadasValidas(LatLng punto) {
@@ -210,7 +185,9 @@ class _FormularioPublicacionScreenState
     final hoy = DateTime.now();
     final primera = DateTime(2020);
     final ultima = DateTime(hoy.year + 1);
-    final inicial = _fecha.isBefore(primera) || _fecha.isAfter(ultima) ? hoy : _fecha;
+    final inicial = _fecha.isBefore(primera) || _fecha.isAfter(ultima)
+        ? hoy
+        : _fecha;
     final seleccion = await showDatePicker(
       context: context,
       initialDate: inicial,
@@ -293,9 +270,6 @@ class _FormularioPublicacionScreenState
       _mensajeError = '';
     });
 
-    final foto = await _prepararFoto();
-    if (!mounted) return;
-
     final publicacion = PublicacionFirestore(
       id: anterior?.id ?? '',
       nombre: _nombreController.text.trim(),
@@ -306,12 +280,12 @@ class _FormularioPublicacionScreenState
       estado: anterior?.estado ?? 'Disponible',
       tipo: anterior?.tipo ?? 'Encontrado',
       usuario: anterior?.usuario ?? 'Administración ULima',
-      contacto: anterior?.contacto ??
-          PublicacionesViewModel.contactoAdministracion,
+      contacto:
+          anterior?.contacto ?? PublicacionesViewModel.contactoAdministracion,
       edificio: edificio,
       piso: piso,
       referencia: _referenciaController.text.trim(),
-      fotografia: foto.ruta,
+      fotografia: _foto,
       latitud: punto.latitude,
       longitud: punto.longitude,
       usuarioId: anterior?.usuarioId ?? '',
@@ -328,11 +302,7 @@ class _FormularioPublicacionScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            !foto.subida
-                ? 'Publicación guardada, pero no se pudo subir la foto.'
-                : _esEdicion
-                    ? 'Publicación actualizada.'
-                    : 'Publicación creada.',
+            _esEdicion ? 'Publicación actualizada.' : 'Publicación creada.',
           ),
         ),
       );
@@ -437,26 +407,34 @@ class _FormularioPublicacionScreenState
               runSpacing: 8,
               children: [
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _guardando
                       ? null
                       : () => _elegirFoto(ImageSource.camera),
                   icon: const Icon(Icons.photo_camera_outlined),
                   label: const Text('Tomar foto'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: _cargandoFoto
+                  onPressed: _cargandoFoto || _guardando
                       ? null
                       : () => _elegirFoto(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Galería'),
                 ),
+                if (_foto.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: _cargandoFoto || _guardando
+                        ? null
+                        : () => setState(() => _foto = ''),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Quitar foto'),
+                  ),
               ],
             ),
             if (_cargandoFoto) const LinearProgressIndicator(),
             const SizedBox(height: 8),
             Text(
               _sesionReal
-                  ? 'La foto se sube al servidor al guardar. Si no se puede subir, se guarda con una imagen genérica.'
+                  ? 'La foto se reduce y se sube al guardar. Si falla, puedes reintentar sin perder el formulario.'
                   : 'La foto se conserva en el almacenamiento privado de la aplicación.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),

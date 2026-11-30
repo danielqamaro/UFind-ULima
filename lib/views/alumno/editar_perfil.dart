@@ -251,9 +251,8 @@ class _EditarPerfilScreenState extends State<EditarPerfilScreen> {
                             child: Text(
                               _modelo.esDemo
                                   ? 'Modo demo: los datos y la fotografía se guardan solo en este dispositivo.'
-                                  : 'Nombre, carrera y teléfono se guardan en tu cuenta. '
-                                        'La foto seleccionada es solo una vista previa: la subida aún no está habilitada. '
-                                        'La vista previa no reemplaza tu foto remota. Quitar foto elimina la referencia al guardar.',
+                                  : 'Tus datos y la foto se guardan en tu cuenta. '
+                                        'La imagen se reduce antes de subirla. Quitar foto la elimina al guardar.',
                             ),
                           ),
                         ),

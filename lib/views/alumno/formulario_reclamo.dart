@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:ufind/app/app_dependencies.dart';
 import 'package:ufind/models/objeto_publicacion.dart';
+import 'package:ufind/models/firestore/modelos_firestore.dart';
 import 'package:ufind/services/fotos_service.dart';
 import 'package:ufind/views/widgets/foto_objeto.dart';
 
@@ -14,9 +15,18 @@ class FormularioReclamoScreen extends StatefulWidget {
     required this.objeto,
     required this.dependencias,
     required this.correo,
-  });
+  }) : publicacionRemota = null;
 
-  final ObjetoPublicacion objeto;
+  const FormularioReclamoScreen.remoto({
+    super.key,
+    required PublicacionFirestore publicacion,
+    required this.dependencias,
+    required this.correo,
+  }) : publicacionRemota = publicacion,
+       objeto = null;
+
+  final ObjetoPublicacion? objeto;
+  final PublicacionFirestore? publicacionRemota;
   final AppDependencies dependencias;
   final String correo;
 
@@ -48,11 +58,11 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
     super.dispose();
   }
 
-  Future<void> _elegirImagen() async {
+  Future<void> _elegirImagen([ImageSource origen = ImageSource.gallery]) async {
     setState(() => _seleccionando = true);
     try {
       final imagen = await _selector.pickImage(
-        source: ImageSource.gallery,
+        source: origen,
         maxWidth: 1600,
         imageQuality: 80,
       );
@@ -75,14 +85,29 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
     try {
       final imagen = _imagen;
       if (imagen != null) ruta = await _fotos.conservar(imagen);
-      guardado = await widget.dependencias.solicitudes.registrar(
-        objeto: widget.objeto,
-        correo: widget.correo,
-        nombreSolicitante: _nombre.text,
-        telefono: _telefono.text,
-        descripcion: _descripcion.text,
-        fotoEvidencia: ruta,
-      );
+      if (widget.publicacionRemota != null ||
+          (widget.dependencias.sesion.accesoReal &&
+              widget.objeto?.firestoreId != null)) {
+        final repo = widget.dependencias.crearRepositorioSolicitudesRemotas();
+        if (repo == null) throw StateError('Inicia sesión de nuevo.');
+        await repo.crear(
+          objetoId: widget.publicacionRemota?.id ?? widget.objeto!.firestoreId!,
+          nombreSolicitante: _nombre.text,
+          telefono: _telefono.text,
+          descripcion: _descripcion.text,
+          fotoEvidencia: ruta,
+        );
+        guardado = true;
+      } else {
+        guardado = await widget.dependencias.solicitudes.registrar(
+          objeto: widget.objeto!,
+          correo: widget.correo,
+          nombreSolicitante: _nombre.text,
+          telefono: _telefono.text,
+          descripcion: _descripcion.text,
+          fotoEvidencia: ruta,
+        );
+      }
       if (!mounted) return;
       if (guardado) {
         Navigator.of(context).pop(true);
@@ -124,7 +149,7 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
               padding: const EdgeInsets.all(18),
               children: [
                 Text(
-                  widget.objeto.nombre,
+                  widget.publicacionRemota?.nombre ?? widget.objeto!.nombre,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
@@ -207,6 +232,13 @@ class _FormularioReclamoScreenState extends State<FormularioReclamoScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: ocupado
+                      ? null
+                      : () => _elegirImagen(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: const Text('Tomar foto de evidencia'),
+                ),
                 FilledButton.icon(
                   onPressed: ocupado ? null : _enviar,
                   icon: const Icon(Icons.send_outlined),
