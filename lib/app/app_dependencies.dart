@@ -1,4 +1,3 @@
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ufind/repositories/local_publicaciones_repository.dart';
@@ -13,6 +12,7 @@ import 'package:ufind/viewmodels/solicitudes_viewmodel.dart';
 import 'package:ufind/viewmodels/usuarios_viewmodel.dart';
 import 'package:ufind/viewmodels/session_controller.dart';
 import 'package:ufind/viewmodels/theme_controller.dart';
+import 'package:ufind/repositories/firestore/contratos_firestore.dart';
 
 class AppDependencies {
   AppDependencies._({
@@ -63,11 +63,20 @@ class AppDependencies {
     );
   }
 
-  // Se llama solamente después de validar una sesión real.
   void activarFirebase() {
+    if (!sesion.accesoReal) return;
+
     publicaciones.conectarRemoto(
       FirebasePublicacionesRepository(FirestoreBase()),
     );
+  }
+
+  SolicitudesRemotas? crearRepositorioSolicitudesRemotas() {
+    if (!sesion.accesoReal || sesion.uid == null) {
+      return null;
+    }
+
+    return FirebaseSolicitudesRepository(FirestoreBase());
   }
 
   void dispose() {
